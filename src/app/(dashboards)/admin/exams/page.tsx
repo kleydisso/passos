@@ -10,16 +10,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 const exams = {
   active: [
-    { id: 'exam1', title: 'Prova de Matemática - 1º Trimestre', classes: '3', status: 'Ativa', endDate: '25/07/2024' },
-    { id: 'exam4', title: 'Avaliação de Português - Verbos', classes: '1', status: 'Ativa', endDate: '30/07/2024' },
+    { id: 'exam1', title: 'Prova de Matemática - 1º Trimestre', classes: ['3º A', '3º B'], status: 'Ativa', endDate: '25/07/2024' },
+    { id: 'exam4', title: 'Avaliação de Português - Verbos', classes: ['2º A'], status: 'Ativa', endDate: '30/07/2024' },
   ],
   unavailable: [
-     { id: 'exam2', title: 'Teste de História - Unidade 2', classes: '2', status: 'Indisponível', endDate: '15/07/2024' },
-     { id: 'exam5', title: 'Simulado de Geografia', classes: '3', status: 'Indisponível', endDate: '10/06/2024' },
+     { id: 'exam2', title: 'Teste de História - Unidade 2', classes: ['1º A'], status: 'Indisponível', endDate: '15/07/2024' },
+     { id: 'exam5', title: 'Simulado de Geografia', classes: ['3º A', '3º B', '3º C'], status: 'Indisponível', endDate: '10/06/2024' },
   ],
   notLaunched: [
-     { id: 'exam3', title: 'Avaliação de Ciências - Sistema Solar', classes: '0', status: 'Não Lançada', endDate: '-' },
-     { id: 'exam6', title: 'Prova de Inglês - Present Perfect', classes: '0', status: 'Não Lançada', endDate: '-' },
+     { id: 'exam3', title: 'Avaliação de Ciências - Sistema Solar', classes: [], status: 'Não Lançada', endDate: '-' },
+     { id: 'exam6', title: 'Prova de Inglês - Present Perfect', classes: [], status: 'Não Lançada', endDate: '-' },
   ],
 };
 
@@ -78,7 +78,7 @@ export default function ExamsPage() {
   );
 }
 
-function ExamTable({ exams }: { exams: any[] }) {
+function ExamTable({ exams }: { exams: { id: string, title: string, classes: string[], status: string, endDate: string }[] }) {
     if (exams.length === 0) {
         return <div className="text-center text-muted-foreground py-16">Nenhuma avaliação encontrada nesta categoria.</div>
     }
@@ -105,12 +105,12 @@ function ExamTable({ exams }: { exams: any[] }) {
                                 {exam.status}
                             </Badge>
                         </TableCell>
-                        <TableCell>{exam.classes}</TableCell>
+                        <TableCell>{exam.classes.join(', ') || '-'}</TableCell>
                         <TableCell>{exam.endDate}</TableCell>
                         <TableCell className="text-right">
                            <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <Button variant="ghost" className="h-8 w-8 p-0" disabled={exam.status === 'Não Lançada'}>
                                     <span className="sr-only">Abrir menu</span>
                                     <MoreVertical className="h-4 w-4" />
                                 </Button>
