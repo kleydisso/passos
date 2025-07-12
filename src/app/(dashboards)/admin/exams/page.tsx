@@ -116,8 +116,8 @@ function ExamTable({ exams }: { exams: { id: string, title: string, classes: str
                                 </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                <DropdownMenuItem asChild>
-                                    <Link href={`/admin/exams/${exam.id}/results`}>
+                                <DropdownMenuItem>
+                                    <Link href={`/admin/exams/${exam.id}/results`} className="flex items-center w-full">
                                         <BarChart2 className="mr-2 h-4 w-4" />
                                         Ver Resultados
                                     </Link>
