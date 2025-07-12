@@ -44,7 +44,7 @@ export function LoginForm() {
     setTimeout(() => {
       setIsLoading(false);
       // Em uma aplicação real, você faria a autenticação aqui.
-      // Redireciona com base no nome de usuário.
+      // Redireciona com base no nome de usuário, ignorando maiúsculas/minúsculas.
       if (values.username.toLowerCase() === 'kayamsilva') {
         router.push('/admin');
       } else {
