@@ -66,6 +66,12 @@ const chartConfig: ChartConfig = {
   },
 }
 
+const CustomLegend = () => {
+    return (
+      <p className="text-xs text-muted-foreground text-center">Passe o mouse sobre o gráfico para detalhes</p>
+    );
+};
+
 
 export default function AnalyticsPage() {
   const [selectedDistrict, setSelectedDistrict] = React.useState('geral');
@@ -169,7 +175,7 @@ export default function AnalyticsPage() {
                  <ChartContainer config={chartConfig} className="h-[250px] w-full">
                     <PieChart>
                         <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                        <Legend content={<p className="text-xs text-muted-foreground text-center">Passe o mouse sobre o gráfico para detalhes</p>}/>
+                        <Legend content={<CustomLegend />}/>
                         <Pie
                             data={currentData}
                             dataKey="value"
