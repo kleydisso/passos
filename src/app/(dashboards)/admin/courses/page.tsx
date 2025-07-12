@@ -43,6 +43,8 @@ const coursesData = [
   },
 ];
 
+const categoriesData = ['Ciências Exatas', 'Ciências Humanas', 'Linguagens', 'Tecnologia', 'Artes'];
+
 
 export default function AdminCoursesPage() {
   return (
@@ -56,10 +58,10 @@ export default function AdminCoursesPage() {
          <BookOpen className="h-8 w-8 text-primary" />
         <div>
             <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciamento de Cursos</h1>
-            <p className="text-muted-foreground">Crie, edite e organize os cursos da plataforma.</p>
+            <p className="text-muted-foreground">Crie, edite e organize os cursos e categorias da plataforma.</p>
         </div>
       </div>
-      <CourseManagementClient initialCourses={coursesData} />
+      <CourseManagementClient initialCourses={coursesData} initialCategories={categoriesData} />
     </div>
   );
 }

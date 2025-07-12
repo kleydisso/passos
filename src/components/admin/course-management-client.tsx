@@ -5,13 +5,13 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MoreVertical, Pencil, Trash2, Users, FileText, CheckCircle, Edit } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, Tag, List, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -49,9 +49,10 @@ type Course = {
 
 interface CourseManagementClientProps {
   initialCourses: Course[];
+  initialCategories: string[];
 }
 
-const formSchema = z.object({
+const courseFormSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(3, { message: 'O título do curso é obrigatório (mínimo 3 caracteres).' }),
   description: z.string().min(10, { message: 'A descrição é obrigatória (mínimo 10 caracteres).' }),
@@ -59,17 +60,20 @@ const formSchema = z.object({
   teacher: z.string().min(3, { message: 'O nome do professor é obrigatório.' }),
 });
 
-const availableCategories = ['Ciências Exatas', 'Ciências Humanas', 'Linguagens', 'Tecnologia', 'Artes'];
+const categoryFormSchema = z.object({
+    name: z.string().min(3, { message: 'O nome da categoria é obrigatório (mínimo 3 caracteres).' })
+});
 
-export function CourseManagementClient({ initialCourses }: CourseManagementClientProps) {
+export function CourseManagementClient({ initialCourses, initialCategories }: CourseManagementClientProps) {
   const [courses, setCourses] = React.useState<Course[]>(initialCourses);
+  const [categories, setCategories] = React.useState<string[]>(initialCategories);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [courseToDelete, setCourseToDelete] = React.useState<string | null>(null);
 
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const courseForm = useForm<z.infer<typeof courseFormSchema>>({
+    resolver: zodResolver(courseFormSchema),
     defaultValues: {
       id: undefined,
       title: '',
@@ -79,13 +83,20 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
     },
   });
 
+  const categoryForm = useForm<z.infer<typeof categoryFormSchema>>({
+    resolver: zodResolver(categoryFormSchema),
+    defaultValues: {
+      name: ''
+    }
+  });
+
   const handleEdit = (course: Course) => {
-    form.reset(course);
+    courseForm.reset(course);
     setIsModalOpen(true);
   };
 
   const handleAddNew = () => {
-    form.reset({
+    courseForm.reset({
       id: undefined,
       title: '',
       description: '',
@@ -103,8 +114,38 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
     });
     setCourseToDelete(null);
   }
+  
+  const handleAddCategory = (values: z.infer<typeof categoryFormSchema>) => {
+    if (categories.some(cat => cat.toLowerCase() === values.name.toLowerCase())) {
+        categoryForm.setError('name', { message: 'Esta categoria já existe.' });
+        return;
+    }
+    setCategories(prev => [...prev, values.name]);
+    toast({
+        title: 'Categoria Adicionada!',
+        description: `A categoria "${values.name}" foi criada.`
+    });
+    categoryForm.reset();
+  }
+  
+  const handleDeleteCategory = (categoryName: string) => {
+    if (courses.some(c => c.category === categoryName)) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Excluir',
+            description: 'Não é possível excluir uma categoria que está sendo usada por um ou mais cursos.'
+        });
+        return;
+    }
+    setCategories(prev => prev.filter(cat => cat !== categoryName));
+     toast({
+        title: 'Categoria Excluída!',
+        description: `A categoria "${categoryName}" foi removida.`
+    });
+  }
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+
+  function onCourseSubmit(values: z.infer<typeof courseFormSchema>) {
     const isEditing = !!values.id;
 
     if (isEditing) {
@@ -128,7 +169,7 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
     }
 
     setIsModalOpen(false);
-    form.reset();
+    courseForm.reset();
   }
   
   const getStatusVariant = (status: string): "default" | "secondary" => {
@@ -137,79 +178,126 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
 
   return (
     <>
-      <div className="flex justify-end mb-4">
-        <Button onClick={handleAddNew}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Adicionar Novo Curso
-        </Button>
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+            <div className="flex justify-end">
+                <Button onClick={handleAddNew}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Adicionar Novo Curso
+                </Button>
+            </div>
+            <Card>
+                <CardHeader>
+                <CardTitle className="flex items-center gap-2"><List className="h-5 w-5" /> Lista de Cursos</CardTitle>
+                </CardHeader>
+                <CardContent>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Título do Curso</TableHead>
+                        <TableHead>Categoria</TableHead>
+                        <TableHead>Professor</TableHead>
+                        <TableHead className="text-center">Alunos</TableHead>
+                        <TableHead className="text-center">Status</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {courses.map((course) => (
+                        <TableRow key={course.id}>
+                        <TableCell className="font-medium">{course.title}</TableCell>
+                        <TableCell>{course.category}</TableCell>
+                        <TableCell>{course.teacher}</TableCell>
+                        <TableCell className="text-center">{course.students}</TableCell>
+                        <TableCell className="text-center">
+                            <Badge variant={getStatusVariant(course.status)}>
+                            {course.status === 'active' ? 'Ativo' : 'Rascunho'}
+                            </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                            <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Abrir menu</span>
+                                <MoreVertical className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEdit(course)}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setCourseToDelete(course.id)}>
+                                <Trash2 className="mr-2 h-4 w-4 text-red-500" />
+                                <span className="text-red-500">Excluir</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="lg:col-span-1">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Tag className="h-5 w-5" /> Gerenciar Categorias</CardTitle>
+                    <CardDescription>Adicione ou remova categorias (matérias) de cursos.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form {...categoryForm}>
+                        <form onSubmit={categoryForm.handleSubmit(handleAddCategory)} className="flex items-start gap-2">
+                             <FormField
+                                control={categoryForm.control}
+                                name="name"
+                                render={({ field }) => (
+                                    <FormItem className="flex-grow">
+                                        <FormControl>
+                                            <Input placeholder="Ex: Química" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <Button type="submit" variant="outline" size="icon">
+                                    <PlusCircle className="h-4 w-4" />
+                                </Button>
+                        </form>
+                    </Form>
+                    <div className="mt-4 space-y-2">
+                        <h4 className="text-sm font-medium text-muted-foreground">Categorias existentes:</h4>
+                        <div className="flex flex-wrap gap-2">
+                        {categories.map(cat => (
+                             <Badge key={cat} variant="secondary" className="text-base font-normal group">
+                                {cat}
+                                <button onClick={() => handleDeleteCategory(cat)} className="ml-2 rounded-full opacity-50 group-hover:opacity-100 hover:bg-muted-foreground/20">
+                                    <X className="h-3 w-3" />
+                                </button>
+                             </Badge>
+                        ))}
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de Cursos</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Título do Curso</TableHead>
-                <TableHead>Categoria</TableHead>
-                <TableHead>Professor</TableHead>
-                <TableHead className="text-center">Alunos</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {courses.map((course) => (
-                <TableRow key={course.id}>
-                  <TableCell className="font-medium">{course.title}</TableCell>
-                  <TableCell>{course.category}</TableCell>
-                  <TableCell>{course.teacher}</TableCell>
-                  <TableCell className="text-center">{course.students}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={getStatusVariant(course.status)}>
-                       {course.status === 'active' ? 'Ativo' : 'Rascunho'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menu</span>
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(course)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Editar
-                        </DropdownMenuItem>
-                         <DropdownMenuItem onClick={() => setCourseToDelete(course.id)}>
-                          <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-                          <span className="text-red-500">Excluir</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[625px]">
           <DialogHeader>
-            <DialogTitle>{form.getValues('id') ? 'Editar Curso' : 'Criar Novo Curso'}</DialogTitle>
+            <DialogTitle>{courseForm.getValues('id') ? 'Editar Curso' : 'Criar Novo Curso'}</DialogTitle>
             <DialogDescription>
               Preencha os detalhes abaixo. Clique em salvar para finalizar.
             </DialogDescription>
           </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <Form {...courseForm}>
+            <form onSubmit={courseForm.handleSubmit(onCourseSubmit)} className="space-y-4 py-4">
               <FormField
-                control={form.control}
+                control={courseForm.control}
                 name="title"
                 render={({ field }) => (
                   <FormItem>
@@ -222,7 +310,7 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
                 )}
               />
               <FormField
-                control={form.control}
+                control={courseForm.control}
                 name="description"
                 render={({ field }) => (
                   <FormItem>
@@ -236,7 +324,7 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
               />
               <div className="grid grid-cols-2 gap-4">
                 <FormField
-                  control={form.control}
+                  control={courseForm.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
@@ -248,7 +336,7 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
                             </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                {availableCategories.map(cat => (
+                                {categories.map(cat => (
                                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -258,7 +346,7 @@ export function CourseManagementClient({ initialCourses }: CourseManagementClien
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={courseForm.control}
                   name="teacher"
                   render={({ field }) => (
                     <FormItem>
