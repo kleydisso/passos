@@ -1,6 +1,6 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText } from 'lucide-react';
+import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText, Building } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,28 +8,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const adminCards = [
     {
         title: "Gerenciar Usuários",
-        description: "Adicionar, remover e editar alunos e professores.",
+        description: "Adicionar, remover e editar usuários e cargos.",
         icon: Users,
         link: "/admin/users",
         action: "Ver Usuários"
     },
+     {
+        title: "Gerenciar Distritos",
+        description: "Criar e configurar as escolas da plataforma.",
+        icon: Building,
+        link: "/admin/districts",
+        action: "Ver Distritos"
+    },
     {
         title: "Gerenciar Cursos",
-        description: "Criar, atualizar e organizar os cursos da plataforma.",
+        description: "Criar, atualizar e organizar os cursos.",
         icon: BookOpen,
         link: "/admin/courses",
         action: "Ver Cursos"
     },
     {
-        title: "Análises da Plataforma",
-        description: "Visualizar o engajamento dos usuários e o desempenho geral.",
-        icon: BarChartBig,
-        link: "/admin/analytics",
-        action: "Ver Análises"
-    },
-    {
         title: "Avaliações",
-        description: "Criar, visualizar e gerenciar as provas e testes das turmas.",
+        description: "Criar e gerenciar as provas das turmas.",
         icon: FileText,
         link: "/admin/exams",
         action: "Gerenciar Avaliações"
@@ -40,7 +40,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Administrador</h1>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Super-Administrador</h1>
         <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             Criar Novo Recurso
