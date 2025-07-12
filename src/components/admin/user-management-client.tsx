@@ -10,9 +10,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -111,6 +111,13 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     setUserToDelete(null);
   }
 
+  const handleResetPassword = (user: User) => {
+    toast({
+        title: 'Redefinição de Senha Enviada',
+        description: `Um e-mail foi enviado para ${user.email} com as instruções.`,
+    })
+  }
+
   function onSubmit(values: FormValues) {
     const isEditing = !!values.id;
     const userData: User = {
@@ -118,10 +125,9 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
         id: values.id || uuidv4(),
         status: values.status ? 'active' : 'inactive'
     };
-    delete (userData as Partial<User> & { status: boolean | 'active' | 'inactive' }).status;
 
     if (isEditing) {
-      setUsers(prev => prev.map(u => (u.id === userData.id ? userData : u)));
+      setUsers(prev => prev.map(u => (u.id === userData.id ? { ...u, ...values, status: values.status ? 'active' : 'inactive' } : u)));
       toast({
         title: 'Usuário Atualizado!',
         description: `Os dados de "${values.name}" foram atualizados.`,
@@ -194,6 +200,11 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handleResetPassword(user)}>
+                          <KeyRound className="mr-2 h-4 w-4" />
+                          Redefinir Senha
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">
                           <Trash2 className="mr-2 h-4 w-4" />
                           Excluir
