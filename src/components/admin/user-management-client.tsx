@@ -61,16 +61,28 @@ const userFormSchema = z.object({
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.string().min(1, { message: 'Selecione um distrito.' }),
   class: z.string().optional(),
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
   status: z.boolean().default(true),
 }).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.class), {
     message: "A turma é obrigatória para alunos.",
     path: ["class"],
+}).refine(data => {
+    // A validação de senha só se aplica se o campo de senha for preenchido (modo de criação)
+    if (data.password || data.confirmPassword) {
+        return data.password && data.password.length >= 8 && data.password === data.confirmPassword;
+    }
+    return true; // Ignora se os campos de senha estiverem vazios (modo de edição)
+}, {
+    message: "As senhas não coincidem ou são muito curtas (mínimo 8 caracteres).",
+    path: ["confirmPassword"],
 });
+
 
 type UserFormValues = z.infer<typeof userFormSchema>;
 
 const passwordFormSchema = z.object({
-    password: z.string().min(6, { message: 'A nova senha deve ter pelo menos 6 caracteres.' }),
+    password: z.string().min(8, { message: 'A nova senha deve ter pelo menos 8 caracteres.' }),
     confirmPassword: z.string()
 }).refine(data => data.password === data.confirmPassword, {
     message: "As senhas não coincidem.",
@@ -88,6 +100,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
   const [userToResetPassword, setUserToResetPassword] = React.useState<User | null>(null);
+  const [districtFilter, setDistrictFilter] = React.useState('all');
 
   const { toast } = useToast();
 
@@ -101,10 +114,12 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
       role: '',
       district: '',
       class: '',
+      password: '',
+      confirmPassword: '',
       status: true,
     },
   });
-
+  
   const passwordForm = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordFormSchema),
     defaultValues: {
@@ -118,6 +133,8 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   const handleEdit = (user: User) => {
     userForm.reset({
       ...user,
+      password: '',
+      confirmPassword: '',
       status: user.status === 'active',
     });
     setIsModalOpen(true);
@@ -132,6 +149,8 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
       role: '',
       district: '',
       class: '',
+      password: '',
+      confirmPassword: '',
       status: true,
     });
     setIsModalOpen(true);
@@ -153,9 +172,19 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
 
   function onUserSubmit(values: UserFormValues) {
     const isEditing = !!values.id;
+
+    if (!isEditing && (!values.password || values.password.length < 8)) {
+        userForm.setError("password", { message: "A senha é obrigatória na criação (mínimo 8 caracteres)."});
+        return;
+    }
+
     const userData: User = {
-        ...values,
         id: values.id || uuidv4(),
+        name: values.name,
+        username: values.username,
+        email: values.email,
+        role: values.role,
+        district: values.district,
         status: values.status ? 'active' : 'inactive',
         class: values.role === 'Aluno' ? values.class : undefined
     };
@@ -191,18 +220,35 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     return status === 'active' ? 'default' : 'secondary';
   }
 
+  const filteredUsers = users.filter(user => districtFilter === 'all' || user.district === districtFilter);
+
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Todos os Usuários</CardTitle>
-            <CardDescription>Visualize, gerencie e adicione novos usuários.</CardDescription>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+             <div>
+                <CardTitle>Todos os Usuários</CardTitle>
+                <CardDescription>Visualize, gerencie e adicione novos usuários.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                 <Select value={districtFilter} onValueChange={setDistrictFilter}>
+                    <SelectTrigger className="w-full sm:w-[250px]">
+                        <SelectValue placeholder="Filtrar por distrito..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Todos os Distritos</SelectItem>
+                        {availableDistricts.map(dist => (
+                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Button onClick={handleAddNew} className="flex-shrink-0">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Adicionar
+                </Button>
+            </div>
           </div>
-          <Button onClick={handleAddNew}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Adicionar Usuário
-          </Button>
         </CardHeader>
         <CardContent>
           <Table>
@@ -216,7 +262,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((user) => (
+              {filteredUsers.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">
                     <div className="flex flex-col">
@@ -317,6 +363,44 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                     />
                  </div>
                </div>
+
+                {!userForm.getValues('id') && (
+                    <>
+                        <Separator />
+                        <div className="space-y-2">
+                             <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
+                             <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={userForm.control}
+                                    name="password"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Senha</FormLabel>
+                                            <FormControl>
+                                                <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={userForm.control}
+                                    name="confirmPassword"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Confirmar Senha</FormLabel>
+                                            <FormControl>
+                                                <Input type="password" placeholder="Repita a senha" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                        </div>
+                    </>
+                )}
+
 
               <Separator />
               
