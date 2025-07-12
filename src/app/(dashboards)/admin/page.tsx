@@ -73,22 +73,22 @@ export default function AdminDashboard() {
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MessageSquare className="h-6 w-6 text-primary" />
-              Chats das Turmas
+              Chats dos Distritos
             </div>
             <div className="w-full max-w-xs">
-              <Select defaultValue="turma-a">
+              <Select defaultValue="dist1">
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione uma turma" />
+                  <SelectValue placeholder="Selecione um distrito" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="turma-a">Turma A - 3º Ano</SelectItem>
-                  <SelectItem value="turma-b">Turma B - 2º Ano</SelectItem>
-                  <SelectItem value="turma-c">Turma C - 1º Ano</SelectItem>
+                  <SelectItem value="dist1">Escola Modelo de Inovação</SelectItem>
+                  <SelectItem value="dist2">Colégio Futuro Brilhante</SelectItem>
+                  <SelectItem value="dist3">Centro Educacional Aprender Mais</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </CardTitle>
-          <CardDescription>Selecione uma turma para visualizar a comunicação em tempo real.</CardDescription>
+          <CardDescription>Selecione um distrito para visualizar a comunicação em tempo real das turmas.</CardDescription>
         </CardHeader>
         <CardContent>
             <ChatInterface />

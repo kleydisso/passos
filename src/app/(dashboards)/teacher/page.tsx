@@ -1,12 +1,43 @@
+
+'use client'
+
+import React, { useState } from 'react';
 import { StudentTable } from '@/components/teacher/student-table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, BarChart, MessageSquare } from 'lucide-react';
+import { Users, BarChart, MessageSquare, School } from 'lucide-react';
 import { ChatInterface } from '@/components/shared/chat-interface';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+// Dados de simulação para as turmas do professor
+const teacherClasses = [
+    { id: 'turma-3a', name: 'Turma 3º A' },
+    { id: 'turma-3b', name: 'Turma 3º B' },
+];
 
 export default function TeacherDashboard() {
+  const [selectedClass, setSelectedClass] = useState(teacherClasses[0].id);
+
   return (
     <div className="space-y-6">
-      <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Professor</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Professor</h1>
+        <div className="w-full max-w-xs">
+            <Select value={selectedClass} onValueChange={setSelectedClass}>
+                <SelectTrigger>
+                    <div className="flex items-center gap-2">
+                        <School className="h-4 w-4 text-muted-foreground" />
+                        <SelectValue placeholder="Selecione uma turma" />
+                    </div>
+                </SelectTrigger>
+                <SelectContent>
+                    {teacherClasses.map(cls => (
+                         <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+      </div>
+
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
@@ -17,7 +48,7 @@ export default function TeacherDashboard() {
                     Desempenho dos Alunos
                 </CardTitle>
                 <CardDescription>
-                    Visualize o desempenho dos alunos e use a IA para obter sugestões de intervenção.
+                    Visualize o desempenho dos alunos da turma selecionada e use a IA para obter sugestões.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -26,7 +57,18 @@ export default function TeacherDashboard() {
             </Card>
         </div>
         <div className="lg:col-span-1">
-             <ChatInterface />
+             <Card className="h-full flex flex-col">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <MessageSquare className="h-6 w-6 text-primary" />
+                        Chat da Turma
+                    </CardTitle>
+                    <CardDescription>Comunicação com a turma selecionada.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                    <ChatInterface />
+                </CardContent>
+             </Card>
         </div>
       </div>
     </div>
