@@ -15,7 +15,7 @@ import { Badge } from '../ui/badge';
 type District = { id: string; name: string };
 type Class = { id: string; name: string };
 type Student = { id: string; name: string; grade: string | null };
-type UserRole = 'professor' | 'diretor' | 'coordenador' | 'admin';
+type UserRole = 'professor' | 'diretor' | 'coordenador' | 'admin' | 'diretora-social';
 
 interface GradeManagementClientProps {
   districts: District[];
@@ -53,8 +53,10 @@ export function GradeManagementClient({
 
   const handleEditClick = (student: Student) => {
     const hasGrade = student.grade !== null;
-    // Permite edição se for diretor/coordenador, ou se for professor e a nota ainda não foi lançada.
-    const canEdit = userRole === 'diretor' || userRole === 'admin' || userRole === 'coordenador' || !hasGrade;
+    const isManagementRole = userRole === 'diretor' || userRole === 'admin' || userRole === 'coordenador' || userRole === 'diretora-social';
+    
+    // Permite edição se for um cargo de gestão OU se for professor e a nota ainda não foi lançada.
+    const canEdit = isManagementRole || (userRole === 'professor' && !hasGrade);
 
     if (canEdit) {
       setEditingStudentId(student.id);
@@ -63,7 +65,7 @@ export function GradeManagementClient({
       toast({
         variant: 'destructive',
         title: 'Permissão Negada',
-        description: 'A nota já foi lançada. Apenas o diretor ou coordenador pode alterá-la.',
+        description: 'A nota já foi lançada. Apenas a gestão pode alterá-la.',
       });
     }
   };

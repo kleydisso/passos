@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText, Building, School2 } from 'lucide-react';
+import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText, Building, School2, PenSquare } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -43,6 +43,13 @@ const adminCards = [
         icon: FileText,
         link: "/admin/exams",
         action: "Gerenciar Avaliações"
+    },
+     {
+        title: "Lançar Notas",
+        description: "Visualizar e editar as notas dos alunos.",
+        icon: PenSquare,
+        link: "/teacher/grades",
+        action: "Gerenciar Notas"
     }
 ];
 
@@ -71,7 +78,7 @@ export default function AdminDashboard() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {adminCards.map((card, index) => (
             <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <CardHeader>

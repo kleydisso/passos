@@ -35,8 +35,9 @@ const studentsData: Record<string, { id: string; name: string; grade: string | n
   ],
 };
 
-// Supondo que o usuário logado é um professor. Mude para 'diretor' para testar a permissão de edição.
-const currentUserRole = 'professor'; 
+// Simulação do cargo do usuário logado.
+// Mude para 'diretor', 'coordenador', 'diretora-social', 'admin' ou 'professor' para testar as permissões.
+const currentUserRole = 'admin'; 
 
 export default function TeacherGradesPage() {
   return (
