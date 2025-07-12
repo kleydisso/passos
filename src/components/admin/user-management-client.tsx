@@ -105,6 +105,14 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     },
   });
 
+  const passwordForm = useForm<PasswordFormValues>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
   const watchRole = userForm.watch('role');
 
   const handleEdit = (user: User) => {
