@@ -50,7 +50,7 @@ interface UserManagementClientProps {
   availableDistricts: string[];
 }
 
-const formSchema = z.object({
+const userFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
   email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
@@ -59,7 +59,18 @@ const formSchema = z.object({
   status: z.boolean().default(true),
 });
 
-type FormValues = z.infer<typeof formSchema>;
+type UserFormValues = z.infer<typeof userFormSchema>;
+
+const passwordFormSchema = z.object({
+    password: z.string().min(6, { message: 'A nova senha deve ter pelo menos 6 caracteres.' }),
+    confirmPassword: z.string()
+}).refine(data => data.password === data.confirmPassword, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+});
+
+type PasswordFormValues = z.infer<typeof passwordFormSchema>;
+
 
 const availableRoles = ['Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor'];
 
@@ -67,11 +78,12 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   const [users, setUsers] = React.useState<User[]>(initialUsers);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
+  const [userToResetPassword, setUserToResetPassword] = React.useState<User | null>(null);
 
   const { toast } = useToast();
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const userForm = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
     defaultValues: {
       id: undefined,
       name: '',
@@ -82,8 +94,16 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     },
   });
 
+  const passwordForm = useForm<PasswordFormValues>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
   const handleEdit = (user: User) => {
-    form.reset({
+    userForm.reset({
       ...user,
       status: user.status === 'active',
     });
@@ -91,7 +111,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   };
 
   const handleAddNew = () => {
-    form.reset({
+    userForm.reset({
       id: undefined,
       name: '',
       email: '',
@@ -112,13 +132,11 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   }
 
   const handleResetPassword = (user: User) => {
-    toast({
-        title: 'Redefinição de Senha Enviada',
-        description: `Um e-mail foi enviado para ${user.email} com as instruções.`,
-    })
+    setUserToResetPassword(user);
+    passwordForm.reset();
   }
 
-  function onSubmit(values: FormValues) {
+  function onUserSubmit(values: UserFormValues) {
     const isEditing = !!values.id;
     const userData: User = {
         ...values,
@@ -141,6 +159,16 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     }
 
     setIsModalOpen(false);
+  }
+
+  function onPasswordSubmit(values: PasswordFormValues) {
+    // Aqui você implementaria a lógica real de atualização da senha
+    console.log(`Resetando senha para ${userToResetPassword?.email} com a senha: ${values.password}`);
+    toast({
+      title: 'Senha Atualizada!',
+      description: `A senha de ${userToResetPassword?.name} foi redefinida com sucesso.`,
+    });
+    setUserToResetPassword(null);
   }
 
   const getStatusVariant = (status: string): "default" | "secondary" => {
@@ -222,16 +250,16 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[625px]">
           <DialogHeader>
-            <DialogTitle>{form.getValues('id') ? 'Editar Usuário' : 'Criar Novo Usuário'}</DialogTitle>
+            <DialogTitle>{userForm.getValues('id') ? 'Editar Usuário' : 'Criar Novo Usuário'}</DialogTitle>
             <DialogDescription>
               Preencha os detalhes abaixo. Clique em salvar para finalizar.
             </DialogDescription>
           </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <Form {...userForm}>
+            <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <FormField
-                  control={form.control}
+                  control={userForm.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem>
@@ -244,7 +272,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={userForm.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
@@ -259,7 +287,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <FormField
-                  control={form.control}
+                  control={userForm.control}
                   name="role"
                   render={({ field }) => (
                     <FormItem>
@@ -281,7 +309,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={userForm.control}
                   name="district"
                   render={({ field }) => (
                     <FormItem>
@@ -304,7 +332,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                 />
               </div>
               <FormField
-                control={form.control}
+                control={userForm.control}
                 name="status"
                 render={({ field }) => (
                     <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-4">
@@ -332,6 +360,51 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+      
+       <Dialog open={!!userToResetPassword} onOpenChange={() => setUserToResetPassword(null)}>
+        <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Redefinir Senha</DialogTitle>
+                <DialogDescription>
+                    Defina uma nova senha para o usuário <span className="font-medium text-foreground">{userToResetPassword?.name}</span>.
+                </DialogDescription>
+            </DialogHeader>
+             <Form {...passwordForm}>
+                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
+                     <FormField
+                        control={passwordForm.control}
+                        name="password"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nova Senha</FormLabel>
+                                <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                     <FormField
+                        control={passwordForm.control}
+                        name="confirmPassword"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Confirmar Nova Senha</FormLabel>
+                                <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                        <Button type="submit">Redefinir Senha</Button>
+                    </DialogFooter>
+                </form>
+            </Form>
         </DialogContent>
       </Dialog>
       
