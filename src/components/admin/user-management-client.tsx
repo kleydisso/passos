@@ -68,11 +68,9 @@ const userFormSchema = z.object({
     message: "A turma é obrigatória para alunos.",
     path: ["class"],
 }).refine(data => {
-    // A validação de senha só se aplica se o campo de senha for preenchido (modo de criação)
-    if (data.password || data.confirmPassword) {
-        return data.password && data.password.length >= 8 && data.password === data.confirmPassword;
-    }
-    return true; // Ignora se os campos de senha estiverem vazios (modo de edição)
+    if (data.id) return true; // Skip password validation on edit
+    if (!data.password || data.password.length < 8) return false;
+    return data.password === data.confirmPassword;
 }, {
     message: "As senhas não coincidem ou são muito curtas (mínimo 8 caracteres).",
     path: ["confirmPassword"],
@@ -321,45 +319,32 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
             <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="space-y-4 py-4">
                <div className="space-y-2">
                  <h4 className="text-sm font-medium">Dados de Identificação</h4>
-                 <FormField
-                  control={userForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nome Completo</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ex: João da Silva" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                  <div className="grid grid-cols-2 gap-4">
                     <FormField
-                    control={userForm.control}
-                    name="username"
-                    render={({ field }) => (
+                      control={userForm.control}
+                      name="name"
+                      render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Nome de usuário</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Ex: joao.silva" {...field} />
-                        </FormControl>
-                        <FormMessage />
+                          <FormLabel>Nome Completo</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Ex: João da Silva" {...field} />
+                          </FormControl>
+                          <FormMessage />
                         </FormItem>
-                    )}
+                      )}
                     />
                     <FormField
-                    control={userForm.control}
-                    name="email"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>E-mail</FormLabel>
-                        <FormControl>
-                            <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+                      control={userForm.control}
+                      name="email"
+                      render={({ field }) => (
+                          <FormItem>
+                          <FormLabel>E-mail</FormLabel>
+                          <FormControl>
+                              <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                          </FormItem>
+                      )}
                     />
                  </div>
                </div>
@@ -368,13 +353,26 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                     <>
                         <Separator />
                         <div className="space-y-2">
-                             <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
-                             <div className="grid grid-cols-2 gap-4">
+                            <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                               <FormField
+                                    control={userForm.control}
+                                    name="username"
+                                    render={({ field }) => (
+                                        <FormItem className="md:col-span-1">
+                                            <FormLabel>Usuário</FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="joao.silva" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                                 <FormField
                                     control={userForm.control}
                                     name="password"
                                     render={({ field }) => (
-                                        <FormItem>
+                                        <FormItem className="md:col-span-1">
                                             <FormLabel>Senha</FormLabel>
                                             <FormControl>
                                                 <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
@@ -387,7 +385,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                                     control={userForm.control}
                                     name="confirmPassword"
                                     render={({ field }) => (
-                                        <FormItem>
+                                        <FormItem className="md:col-span-1">
                                             <FormLabel>Confirmar Senha</FormLabel>
                                             <FormControl>
                                                 <Input type="password" placeholder="Repita a senha" {...field} />
