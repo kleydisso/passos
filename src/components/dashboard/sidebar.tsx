@@ -11,7 +11,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2 } from 'lucide-react';
+import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare } from 'lucide-react';
 
 const studentLinks = [
   { href: '/student', label: 'Painel', icon: LayoutDashboard },
@@ -22,6 +22,7 @@ const studentLinks = [
 const teacherLinks = [
   { href: '/teacher', label: 'Painel', icon: LayoutDashboard },
   { href: '/teacher/students', label: 'Alunos', icon: Users },
+  { href: '/teacher/grades', label: 'Lançar Notas', icon: PenSquare },
   { href: '/teacher/chat', label: 'Chat', icon: MessageSquare },
 ];
 
@@ -71,7 +72,7 @@ export function DashboardSidebar() {
                 <SidebarMenuItem key={link.href}>
                     <SidebarMenuButton
                         href={link.href}
-                        isActive={pathname.startsWith(link.href) && (link.href !== '/admin' || pathname === '/admin')}
+                        isActive={pathname.startsWith(link.href) && (link.href !== `/${role}` || pathname === `/${role}`)}
                         tooltip={{ children: link.label }}
                         className="justify-start"
                     >
