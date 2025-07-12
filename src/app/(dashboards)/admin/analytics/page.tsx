@@ -1,10 +1,19 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { BarChart } from "lucide-react";
+import { BarChart, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
-      <h1 className="font-headline text-3xl font-bold tracking-tight">Análises da Plataforma</h1>
+      <div className="flex items-center gap-4">
+        <Link href="/admin" passHref>
+            <Button variant="outline" size="icon" aria-label="Voltar para o painel">
+                <ArrowLeft className="h-4 w-4" />
+            </Button>
+        </Link>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Análises da Plataforma</h1>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

@@ -1,11 +1,18 @@
 import { CreateExamForm } from '@/components/admin/create-exam-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText } from 'lucide-react';
+import { ArrowLeft, FileText } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function CreateExamPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
+        <Link href="/admin/exams" passHref>
+            <Button variant="outline" size="icon" aria-label="Voltar para avaliações">
+                <ArrowLeft className="h-4 w-4" />
+            </Button>
+        </Link>
         <FileText className="h-8 w-8 text-primary" />
         <div>
             <h1 className="font-headline text-3xl font-bold tracking-tight">Criar Nova Avaliação</h1>

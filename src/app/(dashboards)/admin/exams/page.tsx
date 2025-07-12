@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, PlusCircle, CheckCircle, Clock, XCircle, MoreVertical, BarChart2, Pencil, Trash2 } from 'lucide-react';
+import { FileText, PlusCircle, CheckCircle, Clock, XCircle, MoreVertical, BarChart2, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -38,6 +38,11 @@ export default function ExamsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
+            <Link href="/admin" passHref>
+                <Button variant="outline" size="icon" aria-label="Voltar para o painel">
+                    <ArrowLeft className="h-4 w-4" />
+                </Button>
+            </Link>
             <FileText className="h-8 w-8 text-primary" />
             <div>
                 <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciamento de Avaliações</h1>
