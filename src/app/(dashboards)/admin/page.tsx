@@ -1,3 +1,6 @@
+'use client';
+
+import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText, Building } from 'lucide-react';
@@ -36,7 +39,21 @@ const adminCards = [
     }
 ];
 
+const districtData = {
+    dist1: { name: 'Escola Modelo de Inovação', classes: [{id: '3a', name: 'Turma 3º A'}, {id: '3b', name: 'Turma 3º B'}] },
+    dist2: { name: 'Colégio Futuro Brilhante', classes: [{id: '1a', name: 'Turma 1º A'}] },
+    dist3: { name: 'Centro Educacional Aprender Mais', classes: [{id: '2a', name: 'Turma 2º A'}, {id: '2b', name: 'Turma 2º B'}] },
+};
+
 export default function AdminDashboard() {
+  const [selectedDistrict, setSelectedDistrict] = React.useState('dist1');
+  const [selectedClass, setSelectedClass] = React.useState('');
+
+  const handleDistrictChange = (districtId: string) => {
+    setSelectedDistrict(districtId);
+    setSelectedClass(''); // Reseta a turma ao trocar de distrito
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -75,20 +92,34 @@ export default function AdminDashboard() {
               <MessageSquare className="h-6 w-6 text-primary" />
               Chats dos Distritos
             </div>
-            <div className="w-full max-w-xs">
-              <Select defaultValue="dist1">
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione um distrito" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="dist1">Escola Modelo de Inovação</SelectItem>
-                  <SelectItem value="dist2">Colégio Futuro Brilhante</SelectItem>
-                  <SelectItem value="dist3">Centro Educacional Aprender Mais</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex items-center gap-2">
+                <div className="w-full max-w-xs">
+                    <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
+                        <SelectTrigger>
+                        <SelectValue placeholder="Selecione um distrito" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {Object.entries(districtData).map(([id, data]) => (
+                                <SelectItem key={id} value={id}>{data.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-full max-w-xs">
+                    <Select value={selectedClass} onValueChange={setSelectedClass} disabled={!selectedDistrict}>
+                        <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma turma" />
+                        </SelectTrigger>
+                        <SelectContent>
+                             {selectedDistrict && districtData[selectedDistrict as keyof typeof districtData].classes.map(cls => (
+                                <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                             ))}
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
           </CardTitle>
-          <CardDescription>Selecione um distrito para visualizar a comunicação em tempo real das turmas.</CardDescription>
+          <CardDescription>Selecione um distrito e uma turma para visualizar a comunicação em tempo real.</CardDescription>
         </CardHeader>
         <CardContent>
             <ChatInterface />
