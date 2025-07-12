@@ -11,7 +11,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText } from 'lucide-react';
+import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2 } from 'lucide-react';
 
 const studentLinks = [
   { href: '/student', label: 'Painel', icon: LayoutDashboard },
@@ -29,6 +29,7 @@ const adminLinks = [
   { href: '/admin', label: 'Painel', icon: LayoutDashboard },
   { href: '/admin/users', label: 'Usuários', icon: Users },
   { href: '/admin/districts', label: 'Distritos', icon: Building },
+  { href: '/admin/classes', label: 'Turmas', icon: School2 },
   { href: '/admin/courses', label: 'Cursos', icon: BookOpen },
   { href: '/admin/exams', label: 'Avaliações', icon: FileText },
   { href: '/admin/analytics', label: 'Análises', icon: BarChart },
