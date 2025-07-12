@@ -1,7 +1,9 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, BarChartBig, PlusCircle } from 'lucide-react';
+import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
+import { ChatInterface } from '@/components/shared/chat-interface';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const adminCards = [
     {
@@ -58,6 +60,33 @@ export default function AdminDashboard() {
             </Card>
         ))}
       </div>
+      
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="h-6 w-6 text-primary" />
+              Chats das Turmas
+            </div>
+            <div className="w-full max-w-xs">
+              <Select defaultValue="turma-a">
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione uma turma" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="turma-a">Turma A - 3º Ano</SelectItem>
+                  <SelectItem value="turma-b">Turma B - 2º Ano</SelectItem>
+                  <SelectItem value="turma-c">Turma C - 1º Ano</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardTitle>
+          <CardDescription>Selecione uma turma para visualizar a comunicação em tempo real.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ChatInterface />
+        </CardContent>
+      </Card>
     </div>
   );
 }
