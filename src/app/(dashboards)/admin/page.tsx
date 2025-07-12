@@ -28,11 +28,11 @@ const adminCards = [
         action: "Ver Análises"
     },
     {
-        title: "Criar Avaliações",
-        description: "Elaborar e agendar provas e testes para as turmas.",
+        title: "Avaliações",
+        description: "Criar, visualizar e gerenciar as provas e testes das turmas.",
         icon: FileText,
-        link: "/admin/exams/create",
-        action: "Nova Avaliação"
+        link: "/admin/exams",
+        action: "Gerenciar Avaliações"
     }
 ];
 

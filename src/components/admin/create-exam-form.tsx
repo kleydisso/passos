@@ -27,6 +27,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar as CalendarIcon, PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const alternativeSchema = z.object({
   text: z.string().min(1, 'O texto da alternativa é obrigatório.'),
@@ -40,6 +41,7 @@ const questionSchema = z.object({
 
 const formSchema = z.object({
   examTitle: z.string().min(3, 'O título da prova é obrigatório.'),
+  targetClasses: z.array(z.string()).min(1, 'Selecione pelo menos uma turma.'),
   availability: z.object({
     from: z.date({ required_error: 'A data de início é obrigatória.' }),
     to: z.date({ required_error: 'A data de término é obrigatória.' }),
@@ -48,12 +50,19 @@ const formSchema = z.object({
   questions: z.array(questionSchema).min(1, 'A prova deve ter pelo menos uma questão.').max(50, 'Máximo de 50 questões.'),
 });
 
+const availableClasses = [
+    { id: 'turma-a', name: 'Turma A - 3º Ano' },
+    { id: 'turma-b', name: 'Turma B - 2º Ano' },
+    { id: 'turma-c', name: 'Turma C - 1º Ano' },
+];
+
 export function CreateExamForm() {
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       examTitle: '',
+      targetClasses: [],
       duration: [90],
       questions: [],
     },
@@ -87,9 +96,6 @@ export function CreateExamForm() {
     const alternatives = form.getValues(`questions.${questionIndex}.alternatives`);
     if (alternatives.length < 6) {
       const fieldArrayName = `questions.${questionIndex}.alternatives` as const;
-      const fieldArray = form.control.getFieldState(fieldArrayName);
-      // This is a bit of a trick to append to a nested field array
-      // `react-hook-form` doesn't have a simple nested `append`
       form.setValue(fieldArrayName, [...alternatives, { text: '' }]);
     }
   };
@@ -99,7 +105,6 @@ export function CreateExamForm() {
     if (alternatives.length > 2) {
       const newAlternatives = alternatives.filter((_, i) => i !== alternativeIndex);
       form.setValue(`questions.${questionIndex}.alternatives`, newAlternatives);
-      // Reset correct answer if it was the one removed
       if (form.getValues(`questions.${questionIndex}.correctAnswer`) === alternativeIndex.toString()) {
         form.setValue(`questions.${questionIndex}.correctAnswer`, '0');
       }
@@ -110,7 +115,7 @@ export function CreateExamForm() {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <div className="grid md:grid-cols-3 gap-8">
-            <div className="md:col-span-1 space-y-4">
+            <div className="md:col-span-1 space-y-6">
                  <FormField
                     control={form.control}
                     name="examTitle"
@@ -124,6 +129,43 @@ export function CreateExamForm() {
                         </FormItem>
                     )}
                 />
+                 <FormField
+                    control={form.control}
+                    name="targetClasses"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Turmas</FormLabel>
+                            <Select onValueChange={(value) => field.onChange([...field.value, value])} >
+                                <FormControl>
+                                <SelectTrigger>
+                                     <SelectValue placeholder="Selecione as turmas para esta avaliação" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {availableClasses.map(c => (
+                                        <SelectItem key={c.id} value={c.id} disabled={field.value?.includes(c.id)}>
+                                            {c.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <div className="flex flex-wrap gap-2 pt-2">
+                                {field.value.map(classId => {
+                                    const className = availableClasses.find(c => c.id === classId)?.name;
+                                    return (
+                                        <div key={classId} className="flex items-center gap-1 bg-muted text-muted-foreground text-xs font-medium rounded-full px-2 py-1">
+                                            {className}
+                                            <button type="button" onClick={() => field.onChange(field.value.filter(id => id !== classId))} className="rounded-full hover:bg-muted-foreground/20">
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
                 <FormField
                     control={form.control}
                     name="availability"
@@ -201,7 +243,7 @@ export function CreateExamForm() {
                         Adicionar Questão
                     </Button>
                 </div>
-                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
+                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
                     {fields.map((question, qIndex) => (
                         <Card key={question.id} className="relative">
                             <CardHeader>
@@ -288,8 +330,9 @@ export function CreateExamForm() {
         
         <Separator />
         
-        <div className="flex justify-end">
-            <Button type="submit">Criar Avaliação</Button>
+        <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline">Salvar como Rascunho</Button>
+            <Button type="submit">Publicar Avaliação</Button>
         </div>
       </form>
     </Form>
