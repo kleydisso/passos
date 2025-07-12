@@ -116,12 +116,14 @@ function ExamTable({ exams }: { exams: { id: string, title: string, classes: str
                                 </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                <DropdownMenuItem>
-                                    <Link href={`/admin/exams/${exam.id}/results`} className="flex items-center w-full">
-                                        <BarChart2 className="mr-2 h-4 w-4" />
-                                        Ver Resultados
-                                    </Link>
-                                </DropdownMenuItem>
+                                <Link href={`/admin/exams/${exam.id}/results`} passHref legacyBehavior>
+                                  <DropdownMenuItem asChild>
+                                      <a className="flex items-center w-full">
+                                          <BarChart2 className="mr-2 h-4 w-4" />
+                                          Ver Resultados
+                                      </a>
+                                  </DropdownMenuItem>
+                                </Link>
                                 <DropdownMenuItem>
                                     <Pencil className="mr-2 h-4 w-4" />
                                     Editar
