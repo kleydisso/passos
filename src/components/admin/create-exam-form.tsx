@@ -135,7 +135,7 @@ export function CreateExamForm() {
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>Turmas</FormLabel>
-                            <Select onValueChange={(value) => field.onChange([...field.value, value])} >
+                            <Select onValueChange={(value) => field.onChange(Array.from(new Set([...field.value, value])))} >
                                 <FormControl>
                                 <SelectTrigger>
                                      <SelectValue placeholder="Selecione as turmas para esta avaliação" />

@@ -10,12 +10,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 const exams = {
   active: [
     { id: 'exam1', title: 'Prova de Matemática - 1º Trimestre', classes: '3', status: 'Ativa', endDate: '25/07/2024' },
+    { id: 'exam4', title: 'Avaliação de Português - Verbos', classes: '1', status: 'Ativa', endDate: '30/07/2024' },
   ],
   unavailable: [
      { id: 'exam2', title: 'Teste de História - Unidade 2', classes: '2', status: 'Indisponível', endDate: '15/07/2024' },
+     { id: 'exam5', title: 'Simulado de Geografia', classes: '3', status: 'Indisponível', endDate: '10/06/2024' },
   ],
   notLaunched: [
      { id: 'exam3', title: 'Avaliação de Ciências - Sistema Solar', classes: '0', status: 'Não Lançada', endDate: '-' },
+     { id: 'exam6', title: 'Prova de Inglês - Present Perfect', classes: '0', status: 'Não Lançada', endDate: '-' },
   ],
 };
 
