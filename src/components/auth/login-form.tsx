@@ -40,12 +40,16 @@ export function LoginForm() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simulate API call
+    // Simula uma chamada de API
     setTimeout(() => {
       setIsLoading(false);
-      // In a real app, you'd perform Firebase authentication here.
-      // We'll redirect to the student dashboard by default.
-      router.push(`/student`);
+      // Em uma aplicação real, você faria a autenticação aqui.
+      // Redireciona com base no nome de usuário.
+      if (values.username.toLowerCase() === 'kayamsilva') {
+        router.push('/admin');
+      } else {
+        router.push('/student');
+      }
     }, 1500);
   }
 
