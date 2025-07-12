@@ -109,7 +109,7 @@ type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
 
 const availableRoles = ['Super-Administrador', 'Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
-const availableClasses = ['Turma 3º A', 'Turma 1º A', 'Turma 2º B', 'Turma 3º B']; // Simulação
+const availableClasses: any[] = [];
 
 export function UserManagementClient({ initialUsers, availableDistricts }: UserManagementClientProps) {
   const [users, setUsers] = React.useState<User[]>(initialUsers);
@@ -286,7 +286,13 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredUsers.map((user) => (
+              {filteredUsers.length === 0 ? (
+                 <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                      Nenhum usuário encontrado.
+                    </TableCell>
+                  </TableRow>
+              ) : filteredUsers.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">
                     <div className="flex flex-col">
@@ -646,4 +652,3 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     </>
   );
 }
-

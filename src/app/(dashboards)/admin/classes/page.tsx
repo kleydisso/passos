@@ -3,50 +3,10 @@ import { ArrowLeft, School2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
-// Dados de simulação para as turmas, distritos e professores
-const districtsData = [
-  { id: 'dist1', name: 'Escola Modelo de Inovação' },
-  { id: 'dist2', name: 'Colégio Futuro Brilhante' },
-  { id: 'dist3', name: 'Centro Educacional Aprender Mais' },
-];
-
-const teachersData = [
-  { id: 'teach1', name: 'Prof. Alan Turing' },
-  { id: 'teach2', name: 'Prof.ª Ada Lovelace' },
-  { id: 'teach3', name: 'Prof. Guido van Rossum' },
-  { id: 'teach4', name: 'Prof. Machado de Assis' },
-];
-
-const classesData = [
-  {
-    id: 'class1',
-    name: 'Turma 3º A',
-    districtId: 'dist1',
-    teacherId: 'teach1',
-    studentCount: 35,
-  },
-  {
-    id: 'class2',
-    name: 'Turma 1º A',
-    districtId: 'dist2',
-    teacherId: 'teach2',
-    studentCount: 28,
-  },
-  {
-    id: 'class3',
-    name: 'Turma 2º B',
-    districtId: 'dist3',
-    teacherId: 'teach3',
-    studentCount: 31,
-  },
-  {
-    id: 'class4',
-    name: 'Turma 3º B',
-    districtId: 'dist1',
-    teacherId: 'teach1',
-    studentCount: 32,
-  },
-];
+// Dados foram removidos para implementação de dados reais
+const districtsData: any[] = [];
+const teachersData: any[] = [];
+const classesData: any[] = [];
 
 export default function AdminClassesPage() {
   return (

@@ -3,47 +3,9 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 
-// Dados de simulação para os cursos
-const coursesData = [
-  {
-    id: 'course-1',
-    title: 'Matemática Essencial',
-    description: 'Do básico ao avançado, cobrindo álgebra, geometria e cálculo.',
-    category: 'Ciências Exatas',
-    teacher: 'Prof. Alan Turing',
-    students: 120,
-    status: 'active'
-  },
-  {
-    id: 'course-2',
-    title: 'História do Mundo Moderno',
-    description: 'Uma jornada pelas grandes revoluções e eventos globais.',
-    category: 'Ciências Humanas',
-    teacher: 'Prof.ª Ada Lovelace',
-    students: 85,
-    status: 'active'
-  },
-  {
-    id: 'course-3',
-    title: 'Introdução à Programação com Python',
-    description: 'Aprenda lógica de programação e crie seus primeiros projetos.',
-    category: 'Tecnologia',
-    teacher: 'Prof. Guido van Rossum',
-    students: 250,
-    status: 'active'
-  },
-    {
-    id: 'course-4',
-    title: 'Redação para o ENEM',
-    description: 'Técnicas e estruturas para uma nota 1000.',
-    category: 'Linguagens',
-    teacher: 'Prof. Machado de Assis',
-    students: 0,
-    status: 'draft'
-  },
-];
-
-const categoriesData = ['Ciências Exatas', 'Ciências Humanas', 'Linguagens', 'Tecnologia', 'Artes'];
+// Dados de simulação removidos
+const coursesData: any[] = [];
+const categoriesData: string[] = [];
 
 
 export default function AdminCoursesPage() {

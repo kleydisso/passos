@@ -3,72 +3,11 @@ import { ArrowLeft, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
-// Dados de simulação para os usuários
-const usersData = [
-  {
-    id: 'user-1',
-    name: 'Carlos Almeida',
-    username: 'carlos.almeida',
-    email: 'carlos.almeida@email.com',
-    role: 'Secretário',
-    district: ['Escola Modelo de Inovação'],
-    status: 'active',
-  },
-  {
-    id: 'user-2',
-    name: 'Beatriz Costa',
-    username: 'beatriz.costa',
-    email: 'beatriz.costa@email.com',
-    role: 'Diretor',
-    district: ['Escola Modelo de Inovação'],
-    status: 'active',
-  },
-  {
-    id: 'user-3',
-    name: 'Alan Turing',
-    username: 'alan.turing',
-    email: 'alan.turing@email.com',
-    role: 'Professor',
-    district: ['Escola Modelo de Inovação'],
-    status: 'active',
-  },
-  {
-    id: 'user-4',
-    name: 'Ada Lovelace',
-    username: 'ada.lovelace',
-    email: 'ada.lovelace@email.com',
-    role: 'Professor',
-    district: ['Colégio Futuro Brilhante'],
-    status: 'active',
-  },
-  {
-    id: 'user-5',
-    name: 'Mariana Silva',
-    username: 'mariana.silva',
-    email: 'mariana.silva@email.com',
-    role: 'Coordenador',
-    district: ['Centro Educacional Aprender Mais'],
-    status: 'inactive',
-  },
-   {
-    id: 'user-6',
-    name: 'Helena Montenegro',
-    username: 'helena.montenegro',
-    email: 'helena.montenegro@regional.com',
-    role: 'Diretora Social',
-    district: ['Escola Modelo de Inovação', 'Colégio Futuro Brilhante'],
-    status: 'active',
-  },
-];
-
+// Dados de simulação removidos
+const usersData: any[] = [];
+const availableDistricts: string[] = [];
 
 export default function AdminUsersPage() {
-  const availableDistricts = [
-    'Escola Modelo de Inovação',
-    'Colégio Futuro Brilhante',
-    'Centro Educacional Aprender Mais',
-  ];
-
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">

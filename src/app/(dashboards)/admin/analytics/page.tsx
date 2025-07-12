@@ -11,38 +11,9 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Responsive
 import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 // --- DADOS DE SIMULAÇÃO ---
-const districtData = {
-    'geral': { name: 'Visão Geral da Plataforma' },
-    'dist1': { name: 'Escola Modelo de Inovação', classes: [{ id: 'classA', name: 'Turma 3º A' }, { id: 'classB', name: 'Turma 3º B' }] },
-    'dist2': { name: 'Colégio Futuro Brilhante', classes: [{ id: 'classC', name: 'Turma 1º A' }] },
-};
+const districtData: Record<string, { name: string, classes?: {id: string, name: string}[] }> = {};
 
-const performanceData: Record<string, any> = {
-    'geral': [
-        { name: 'Desempenho Baixo', value: 30, fill: 'hsl(var(--destructive))' },
-        { name: 'Recuperação', value: 85, fill: 'hsl(var(--chart-4))' },
-        { name: 'Regular', value: 250, fill: 'hsl(var(--chart-2))' },
-        { name: 'Bom', value: 150, fill: 'hsl(var(--primary))' },
-    ],
-    'dist1': [
-        { name: 'Desempenho Baixo', value: 10, fill: 'hsl(var(--destructive))' },
-        { name: 'Recuperação', value: 25, fill: 'hsl(var(--chart-4))' },
-        { name: 'Regular', value: 100, fill: 'hsl(var(--chart-2))' },
-        { name: 'Bom', value: 60, fill: 'hsl(var(--primary))' },
-    ],
-    'classA': [
-        { name: 'Desempenho Baixo', value: 4, fill: 'hsl(var(--destructive))' },
-        { name: 'Recuperação', value: 8, fill: 'hsl(var(--chart-4))' },
-        { name: 'Regular', value: 15, fill: 'hsl(var(--chart-2))' },
-        { name: 'Bom', value: 8, fill: 'hsl(var(--primary))' },
-    ],
-    'dist2': [
-         { name: 'Desempenho Baixo', value: 5, fill: 'hsl(var(--destructive))' },
-        { name: 'Recuperação', value: 15, fill: 'hsl(var(--chart-4))' },
-        { name: 'Regular', value: 50, fill: 'hsl(var(--chart-2))' },
-        { name: 'Bom', value: 30, fill: 'hsl(var(--primary))' },
-    ],
-};
+const performanceData: Record<string, any> = {};
 
 const chartConfig: ChartConfig = {
   value: {
@@ -87,8 +58,12 @@ export default function AnalyticsPage() {
   };
   
   const currentKey = selectedClass === 'all-classes' ? selectedDistrict : selectedClass;
-  const currentData = performanceData[currentKey] || performanceData['geral'];
-  const currentTitle = selectedClass !== 'all-classes' ? districtData[selectedDistrict as keyof typeof districtData].classes.find(c => c.id === selectedClass)?.name : districtData[selectedDistrict as keyof typeof districtData].name;
+  const currentData = performanceData[currentKey] || [];
+  const currentTitle = selectedClass !== 'all-classes' 
+    ? districtData[selectedDistrict as keyof typeof districtData]?.classes?.find(c => c.id === selectedClass)?.name || 'Turma'
+    : districtData[selectedDistrict as keyof typeof districtData]?.name || 'Visão Geral';
+
+  const hasData = currentData.length > 0;
 
   return (
     <div className="space-y-6">
@@ -118,6 +93,7 @@ export default function AnalyticsPage() {
                         <div className='flex items-center gap-2'><Users className="h-4 w-4 text-muted-foreground"/> <SelectValue placeholder="Selecione um distrito" /></div>
                     </SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="geral">Visão Geral da Plataforma</SelectItem>
                         {Object.entries(districtData).map(([id, data]) => (
                             <SelectItem key={id} value={id}>{(data as any).name}</SelectItem>
                         ))}
@@ -129,7 +105,7 @@ export default function AnalyticsPage() {
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all-classes">Todas as turmas</SelectItem>
-                        {selectedDistrict !== 'geral' && districtData[selectedDistrict as keyof typeof districtData].classes.map((cls: any) => (
+                        {selectedDistrict !== 'geral' && districtData[selectedDistrict as keyof typeof districtData]?.classes?.map((cls: any) => (
                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                         ))}
                     </SelectContent>
@@ -147,25 +123,31 @@ export default function AnalyticsPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                    <BarChart accessibilityLayer data={currentData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
-                        <CartesianGrid vertical={false} />
-                        <XAxis
-                            dataKey="name"
-                            tickLine={false}
-                            tickMargin={10}
-                            axisLine={false}
-                            tickFormatter={(value) => value.slice(0, 15)}
-                        />
-                        <YAxis />
-                        <Tooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="value" radius={4}>
-                             {currentData.map((entry: any, index: number) => (
-                                <Cell key={`cell-${index}`} fill={entry.fill} />
-                            ))}
-                        </Bar>
-                    </BarChart>
-                </ChartContainer>
+                {hasData ? (
+                    <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                        <BarChart accessibilityLayer data={currentData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="name"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                tickFormatter={(value) => value.slice(0, 15)}
+                            />
+                            <YAxis />
+                            <Tooltip content={<ChartTooltipContent />} />
+                            <Bar dataKey="value" radius={4}>
+                                {currentData.map((entry: any, index: number) => (
+                                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                                ))}
+                            </Bar>
+                        </BarChart>
+                    </ChartContainer>
+                ) : (
+                    <div className="flex h-[250px] w-full items-center justify-center text-muted-foreground">
+                        Nenhum dado disponível para esta seleção.
+                    </div>
+                )}
             </CardContent>
         </Card>
         <Card>
@@ -176,26 +158,32 @@ export default function AnalyticsPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                    <PieChart>
-                        <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                        <Legend content={<CustomLegend />}/>
-                        <Pie
-                            data={currentData}
-                            dataKey="value"
-                            nameKey="name"
-                            cx="50%"
-                            cy="50%"
-                            outerRadius={100}
-                            labelLine={false}
-                            label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                        >
-                            {currentData.map((entry: any, index: number) => (
-                                <Cell key={`cell-${index}`} fill={entry.fill} className="stroke-background hover:opacity-80" />
-                            ))}
-                        </Pie>
-                    </PieChart>
-                 </ChartContainer>
+                 {hasData ? (
+                    <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                        <PieChart>
+                            <Tooltip content={<ChartTooltipContent nameKey="name" />} />
+                            <Legend content={<CustomLegend />}/>
+                            <Pie
+                                data={currentData}
+                                dataKey="value"
+                                nameKey="name"
+                                cx="50%"
+                                cy="50%"
+                                outerRadius={100}
+                                labelLine={false}
+                                label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                            >
+                                {currentData.map((entry: any, index: number) => (
+                                    <Cell key={`cell-${index}`} fill={entry.fill} className="stroke-background hover:opacity-80" />
+                                ))}
+                            </Pie>
+                        </PieChart>
+                    </ChartContainer>
+                 ) : (
+                    <div className="flex h-[250px] w-full items-center justify-center text-muted-foreground">
+                        Nenhum dado disponível para esta seleção.
+                    </div>
+                 )}
             </CardContent>
         </Card>
       </div>

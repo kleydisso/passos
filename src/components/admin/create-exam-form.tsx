@@ -50,11 +50,7 @@ const formSchema = z.object({
   questions: z.array(questionSchema).min(1, 'A prova deve ter pelo menos uma questão.').max(50, 'Máximo de 50 questões.'),
 });
 
-const availableClasses = [
-    { id: 'turma-a', name: 'Turma A - 3º Ano' },
-    { id: 'turma-b', name: 'Turma B - 2º Ano' },
-    { id: 'turma-c', name: 'Turma C - 1º Ano' },
-];
+const availableClasses: any[] = [];
 
 export function CreateExamForm() {
   const { toast } = useToast();

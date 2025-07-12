@@ -3,39 +3,8 @@ import { ArrowLeft, Building } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
-// Dados de simulação para os distritos
-const districtsData = [
-    {
-        id: 'dist1',
-        name: 'Escola Modelo de Inovação',
-        teamCode: 'EMI-2024',
-        secretaries: 2,
-        directors: 1,
-        coordinators: 4,
-        teachers: 25,
-        students: 350
-    },
-    {
-        id: 'dist2',
-        name: 'Colégio Futuro Brilhante',
-        teamCode: 'CFB-ALPHA',
-        secretaries: 1,
-        directors: 1,
-        coordinators: 3,
-        teachers: 18,
-        students: 280
-    },
-    {
-        id: 'dist3',
-        name: 'Centro Educacional Aprender Mais',
-        teamCode: 'CEAM-XYZ',
-        secretaries: 1,
-        directors: 1,
-        coordinators: 2,
-        teachers: 15,
-        students: 210
-    }
-];
+// Dados de simulação removidos
+const districtsData: any[] = [];
 
 export default function AdminDistrictsPage() {
   return (

@@ -4,17 +4,8 @@ import { Separator } from '@/components/ui/separator';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Book, CheckCircle, PencilRuler, Trophy } from 'lucide-react';
 
-const courses = [
-    { title: 'Matemática', progress: 75, grade: 'A' },
-    { title: 'História', progress: 50, grade: 'B' },
-    { title: 'Ciências', progress: 90, grade: 'A+' },
-    { title: 'Literatura', progress: 65, grade: 'B-' },
-];
-
-const assignments = [
-    { title: 'Ensaio de História', due: 'Amanhã' },
-    { title: 'Resolução de Problemas de Álgebra', due: '3 dias' },
-];
+const courses: any[] = [];
+const assignments: any[] = [];
 
 export default function StudentDashboard() {
   return (
@@ -30,7 +21,7 @@ export default function StudentDashboard() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {courses.map((course, index) => (
+                    {courses.length > 0 ? courses.map((course, index) => (
                         <div key={index}>
                             <div className="flex justify-between items-center mb-1">
                                 <p className="font-medium">{course.title}</p>
@@ -38,7 +29,9 @@ export default function StudentDashboard() {
                             </div>
                             <Progress value={course.progress} className="h-2" />
                         </div>
-                    ))}
+                    )) : (
+                        <p className="text-muted-foreground text-center">Nenhum curso matriculado.</p>
+                    )}
                 </CardContent>
             </Card>
 
@@ -51,14 +44,18 @@ export default function StudentDashboard() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <ul className="space-y-2">
-                            {assignments.map((assignment, index) => (
-                                <li key={index} className="flex justify-between items-center">
-                                    <span>{assignment.title}</span>
-                                    <span className="text-sm font-medium text-amber-600">{assignment.due}</span>
-                                </li>
-                            ))}
-                        </ul>
+                        {assignments.length > 0 ? (
+                             <ul className="space-y-2">
+                                {assignments.map((assignment, index) => (
+                                    <li key={index} className="flex justify-between items-center">
+                                        <span>{assignment.title}</span>
+                                        <span className="text-sm font-medium text-amber-600">{assignment.due}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-muted-foreground text-center">Nenhuma tarefa pendente.</p>
+                        )}
                     </CardContent>
                 </Card>
 

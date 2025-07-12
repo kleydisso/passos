@@ -53,14 +53,10 @@ const adminCards = [
     }
 ];
 
-const districtData = {
-    dist1: { name: 'Escola Modelo de Inovação', classes: [{id: '3a', name: 'Turma 3º A'}, {id: '3b', name: 'Turma 3º B'}] },
-    dist2: { name: 'Colégio Futuro Brilhante', classes: [{id: '1a', name: 'Turma 1º A'}] },
-    dist3: { name: 'Centro Educacional Aprender Mais', classes: [{id: '2a', name: 'Turma 2º A'}, {id: '2b', name: 'Turma 2º B'}] },
-};
+const districtData: Record<string, any> = {};
 
 export default function AdminDashboard() {
-  const [selectedDistrict, setSelectedDistrict] = React.useState('dist1');
+  const [selectedDistrict, setSelectedDistrict] = React.useState('');
   const [selectedClass, setSelectedClass] = React.useState('');
 
   const handleDistrictChange = (districtId: string) => {
@@ -125,7 +121,7 @@ export default function AdminDashboard() {
                         <SelectValue placeholder="Selecione uma turma" />
                         </SelectTrigger>
                         <SelectContent>
-                             {selectedDistrict && districtData[selectedDistrict as keyof typeof districtData].classes.map(cls => (
+                             {selectedDistrict && districtData[selectedDistrict as keyof typeof districtData].classes.map((cls:any) => (
                                 <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                              ))}
                         </SelectContent>

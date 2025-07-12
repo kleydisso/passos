@@ -17,12 +17,7 @@ type Student = {
     status: 'Estável' | 'Melhorando' | 'Em Risco';
 };
 
-const studentsData: Student[] = [
-  { id: '1', name: 'João Silva', avatar: 'https://placehold.co/100x100.png', performanceData: 'Notas: Matemática C, Ciências B. Frequência: 85%. João tem dificuldade em se concentrar durante as aulas e raramente entrega os deveres de casa a tempo.', status: 'Em Risco' },
-  { id: '2', name: 'Maria Oliveira', avatar: 'https://placehold.co/100x100.png', performanceData: 'Notas: Matemática A, Ciências A. Frequência: 98%. Maria é uma aluna exemplar e participa ativamente.', status: 'Melhorando' },
-  { id: '3', name: 'Carlos Pereira', avatar: 'https://placehold.co/100x100.png', performanceData: 'Notas: Matemática B, Ciências B. Frequência: 92%. Carlos mostra um desempenho consistente.', status: 'Estável' },
-  { id: '4', name: 'Ana Costa', avatar: 'https://placehold.co/100x100.png', performanceData: 'Notas: Matemática B, Ciências C. Frequência: 88%. As notas de Ana caíram recentemente e ela parece desengajada.', status: 'Em Risco' },
-];
+const studentsData: Student[] = [];
 
 export function StudentTable() {
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
@@ -77,7 +72,13 @@ export function StudentTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {studentsData.map((student) => (
+            {studentsData.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} className="h-24 text-center">
+                  Nenhum aluno encontrado nesta turma.
+                </TableCell>
+              </TableRow>
+            ) : studentsData.map((student) => (
               <TableRow key={student.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">

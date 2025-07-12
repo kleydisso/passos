@@ -8,11 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Send, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-const initialMessages = [
-    { user: 'Professor', text: 'Bom dia a todos! Vamos começar a discutir o capítulo 5.', isTeacher: true, avatar: "https://placehold.co/100x100.png" },
-    { user: 'Você', text: 'Bom dia, professor!', isMe: true, avatar: "https://placehold.co/100x100.png" },
-    { user: 'Ana', text: 'Eu tenho uma pergunta sobre a última tarefa.', isTeacher: false, avatar: "https://placehold.co/100x100.png" },
-];
+const initialMessages: any[] = [];
 
 export function ChatInterface() {
   const [messages, setMessages] = React.useState(initialMessages);
@@ -56,7 +52,11 @@ export function ChatInterface() {
         <CardContent className="flex-grow flex flex-col gap-4">
             <ScrollArea className="flex-grow h-[400px] pr-4" ref={scrollAreaRef}>
                 <div className="space-y-4">
-                    {messages.map((msg, index) => (
+                    {messages.length === 0 ? (
+                        <div className="text-center text-muted-foreground p-8">
+                            Nenhuma mensagem ainda. Inicie a conversa!
+                        </div>
+                    ) : messages.map((msg, index) => (
                         <div key={index} className={`flex items-start gap-3 ${msg.isMe ? 'justify-end' : ''}`}>
                             {!msg.isMe && (
                                 <Avatar className="h-8 w-8">

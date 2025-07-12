@@ -9,20 +9,17 @@ import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Dados de simulação para as turmas do professor
-const teacherClasses = [
-    { id: 'turma-3a', name: 'Turma 3º A' },
-    { id: 'turma-3b', name: 'Turma 3º B' },
-];
+const teacherClasses: { id: string, name: string }[] = [];
 
 export default function TeacherDashboard() {
-  const [selectedClass, setSelectedClass] = useState(teacherClasses[0].id);
+  const [selectedClass, setSelectedClass] = useState(teacherClasses[0]?.id || '');
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Professor</h1>
         <div className="w-full max-w-xs">
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
+            <Select value={selectedClass} onValueChange={setSelectedClass} disabled={teacherClasses.length === 0}>
                 <SelectTrigger>
                     <div className="flex items-center gap-2">
                         <School className="h-4 w-4 text-muted-foreground" />
@@ -52,7 +49,13 @@ export default function TeacherDashboard() {
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
-                <StudentTable />
+                  {selectedClass ? (
+                    <StudentTable />
+                  ) : (
+                    <div className="text-center text-muted-foreground p-8">
+                      Selecione uma turma para ver os alunos.
+                    </div>
+                  )}
                 </CardContent>
             </Card>
         </div>
@@ -66,7 +69,13 @@ export default function TeacherDashboard() {
                     <CardDescription>Comunicação com a turma selecionada.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow">
-                    <ChatInterface />
+                    {selectedClass ? (
+                       <ChatInterface />
+                    ) : (
+                       <div className="text-center text-muted-foreground p-8 h-full flex items-center justify-center">
+                         Selecione uma turma para ver o chat.
+                       </div>
+                    )}
                 </CardContent>
              </Card>
         </div>
