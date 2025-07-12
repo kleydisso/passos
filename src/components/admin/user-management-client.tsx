@@ -59,7 +59,7 @@ const userFormSchema = z.object({
   username: z.string().min(3, { message: 'O nome de usuário é obrigatório.' }).regex(/^[a-z0-9_.]+$/, 'Use apenas letras minúsculas, números, pontos e underscores.'),
   email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
-  district: z.array(z.string()).min(1, { message: 'Selecione pelo menos um distrito.' }),
+  district: z.array(z.string()),
   class: z.string().optional(),
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
@@ -71,8 +71,6 @@ const userFormSchema = z.object({
     // Only validate password on creation
     if (data.id) return true; 
     if (!data.password || data.password.length < 8) {
-        // This is a bit of a hack, we can't return false for both paths.
-        // The form will show error on confirmPassword path.
         return false;
     }
     return data.password === data.confirmPassword;
@@ -80,7 +78,13 @@ const userFormSchema = z.object({
     message: "As senhas não coincidem ou são muito curtas (mínimo 8 caracteres).",
     path: ["confirmPassword"],
 }).refine(data => {
-    // For roles other than "Diretora Social", only one district is allowed
+    if (data.role === 'Super-Administrador') return true;
+    if (data.district.length < 1) return false;
+    return true;
+}, {
+    message: "Selecione pelo menos um distrito.",
+    path: ["district"],
+}).refine(data => {
     if (data.role !== 'Diretora Social' && data.district.length > 1) {
         return false;
     }
@@ -104,7 +108,7 @@ const passwordFormSchema = z.object({
 type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
 
-const availableRoles = ['Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
+const availableRoles = ['Super-Administrador', 'Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
 const availableClasses = ['Turma 3º A', 'Turma 1º A', 'Turma 2º B', 'Turma 3º B']; // Simulação
 
 export function UserManagementClient({ initialUsers, availableDistricts }: UserManagementClientProps) {
@@ -196,7 +200,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
         username: values.username,
         email: values.email,
         role: values.role,
-        district: values.district,
+        district: values.role === 'Super-Administrador' ? [] : values.district,
         status: values.status ? 'active' : 'inactive',
         class: values.role === 'Aluno' ? values.class : undefined
     };
@@ -234,11 +238,12 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
 
   const filteredUsers = users.filter(user => districtFilter === 'all' || user.district.includes(districtFilter));
 
-  const displayDistrict = (districts: string[]) => {
-    if (districts.length > 1) {
+  const displayDistrict = (user: User) => {
+    if (user.role === 'Super-Administrador') return 'Global';
+    if (user.district.length > 1) {
       return 'Vários';
     }
-    return districts[0] || 'N/A';
+    return user.district[0] || 'N/A';
   }
 
   return (
@@ -290,7 +295,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                     </div>
                   </TableCell>
                   <TableCell>{user.role}</TableCell>
-                  <TableCell>{displayDistrict(user.district)}</TableCell>
+                  <TableCell>{displayDistrict(user)}</TableCell>
                   <TableCell className="text-center">
                     <Badge variant={getStatusVariant(user.status)}>
                       {user.status === 'active' ? 'Ativo' : 'Inativo'}
@@ -453,64 +458,68 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                         </FormItem>
                       )}
                     />
-                    {watchRole !== 'Diretora Social' ? (
-                        <FormField
-                            control={userForm.control}
-                            name="district"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Distrito (Escola)</FormLabel>
-                                <Select onValueChange={(value) => field.onChange([value])} value={field.value?.[0] || ''}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Selecione um distrito" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                    {availableDistricts.map(dist => (
-                                        <SelectItem key={dist} value={dist}>{dist}</SelectItem>
-                                    ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                    ) : (
-                        <FormField
-                            control={userForm.control}
-                            name="district"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Distritos Gerenciados</FormLabel>
-                                    <Select onValueChange={(value) => field.onChange(Array.from(new Set([...field.value, value])))} >
+                    {watchRole && watchRole !== 'Super-Administrador' && (
+                      <>
+                        {watchRole !== 'Diretora Social' ? (
+                            <FormField
+                                control={userForm.control}
+                                name="district"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Distrito (Escola)</FormLabel>
+                                    <Select onValueChange={(value) => field.onChange([value])} value={field.value?.[0] || ''}>
                                         <FormControl>
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Selecione os distritos" />
+                                            <SelectValue placeholder="Selecione um distrito" />
                                         </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            {availableDistricts.map(c => (
-                                                <SelectItem key={c} value={c} disabled={field.value?.includes(c)}>
-                                                    {c}
-                                                </SelectItem>
-                                            ))}
+                                        {availableDistricts.map(dist => (
+                                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                                        ))}
                                         </SelectContent>
                                     </Select>
-                                    <div className="flex flex-wrap gap-1 pt-2">
-                                        {field.value.map(districtName => (
-                                            <div key={districtName} className="flex items-center gap-1 bg-muted text-muted-foreground text-xs font-medium rounded-full px-2 py-0.5">
-                                                {districtName}
-                                                <button type="button" onClick={() => field.onChange(field.value.filter(id => id !== districtName))} className="rounded-full hover:bg-muted-foreground/20">
-                                                    <X className="h-3 w-3" />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        ) : (
+                            <FormField
+                                control={userForm.control}
+                                name="district"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Distritos Gerenciados</FormLabel>
+                                        <Select onValueChange={(value) => field.onChange(Array.from(new Set([...field.value, value])))} >
+                                            <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Selecione os distritos" />
+                                            </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {availableDistricts.map(c => (
+                                                    <SelectItem key={c} value={c} disabled={field.value?.includes(c)}>
+                                                        {c}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <div className="flex flex-wrap gap-1 pt-2">
+                                            {field.value.map(districtName => (
+                                                <div key={districtName} className="flex items-center gap-1 bg-muted text-muted-foreground text-xs font-medium rounded-full px-2 py-0.5">
+                                                    {districtName}
+                                                    <button type="button" onClick={() => field.onChange(field.value.filter(id => id !== districtName))} className="rounded-full hover:bg-muted-foreground/20">
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
+                      </>
                     )}
                 </div>
 
@@ -637,3 +646,4 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     </>
   );
 }
+
