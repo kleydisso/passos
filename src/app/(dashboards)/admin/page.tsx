@@ -1,0 +1,63 @@
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Users, BookOpen, BarChartBig, PlusCircle } from 'lucide-react';
+import Link from 'next/link';
+
+const adminCards = [
+    {
+        title: "Gerenciar Usuários",
+        description: "Adicionar, remover e editar alunos e professores.",
+        icon: Users,
+        link: "/admin/users",
+        action: "Ver Usuários"
+    },
+    {
+        title: "Gerenciar Cursos",
+        description: "Criar, atualizar e organizar os cursos da plataforma.",
+        icon: BookOpen,
+        link: "/admin/courses",
+        action: "Ver Cursos"
+    },
+    {
+        title: "Análises da Plataforma",
+        description: "Visualizar o engajamento dos usuários e o desempenho geral.",
+        icon: BarChartBig,
+        link: "/admin/analytics",
+        action: "Ver Análises"
+    }
+];
+
+export default function AdminDashboard() {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Administrador</h1>
+        <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Criar Novo Recurso
+        </Button>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {adminCards.map((card, index) => (
+            <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                        <card.icon className="h-8 w-8 text-primary" />
+                        <span className="text-xl">{card.title}</span>
+                    </CardTitle>
+                    <CardDescription>{card.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow flex items-end">
+                    <Link href={card.link} className="w-full">
+                        <Button variant="outline" className="w-full">
+                            {card.action}
+                        </Button>
+                    </Link>
+                </CardContent>
+            </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
