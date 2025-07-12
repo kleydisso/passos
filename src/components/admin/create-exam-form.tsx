@@ -74,7 +74,6 @@ export function CreateExamForm() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
     toast({
       title: 'Avaliação Criada com Sucesso!',
       description: `A prova "${values.examTitle}" foi salva.`,
