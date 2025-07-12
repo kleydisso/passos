@@ -1,0 +1,345 @@
+'use client';
+
+import * as React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PlusCircle, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Switch } from '@/components/ui/switch';
+
+type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  district: string;
+  status: 'active' | 'inactive';
+};
+
+interface UserManagementClientProps {
+  initialUsers: User[];
+  availableDistricts: string[];
+}
+
+const formSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
+  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
+  role: z.string().min(1, { message: 'Selecione um cargo.' }),
+  district: z.string().min(1, { message: 'Selecione um distrito.' }),
+  status: z.boolean().default(true),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+const availableRoles = ['Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor'];
+
+export function UserManagementClient({ initialUsers, availableDistricts }: UserManagementClientProps) {
+  const [users, setUsers] = React.useState<User[]>(initialUsers);
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
+
+  const { toast } = useToast();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      id: undefined,
+      name: '',
+      email: '',
+      role: '',
+      district: '',
+      status: true,
+    },
+  });
+
+  const handleEdit = (user: User) => {
+    form.reset({
+      ...user,
+      status: user.status === 'active',
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleAddNew = () => {
+    form.reset({
+      id: undefined,
+      name: '',
+      email: '',
+      role: '',
+      district: '',
+      status: true,
+    });
+    setIsModalOpen(true);
+  };
+  
+  const handleDelete = (id: string) => {
+    setUsers(prev => prev.filter(u => u.id !== id));
+    toast({
+      title: 'Usuário Excluído!',
+      description: 'O usuário foi removido da plataforma.',
+    });
+    setUserToDelete(null);
+  }
+
+  function onSubmit(values: FormValues) {
+    const isEditing = !!values.id;
+    const userData: User = {
+        ...values,
+        id: values.id || uuidv4(),
+        status: values.status ? 'active' : 'inactive'
+    };
+    delete (userData as Partial<User> & { status: boolean | 'active' | 'inactive' }).status;
+
+    if (isEditing) {
+      setUsers(prev => prev.map(u => (u.id === userData.id ? userData : u)));
+      toast({
+        title: 'Usuário Atualizado!',
+        description: `Os dados de "${values.name}" foram atualizados.`,
+      });
+    } else {
+      setUsers(prev => [...prev, userData]);
+      toast({
+        title: 'Usuário Criado!',
+        description: `O usuário "${values.name}" foi adicionado com sucesso.`,
+      });
+    }
+
+    setIsModalOpen(false);
+  }
+
+  const getStatusVariant = (status: string): "default" | "secondary" => {
+    return status === 'active' ? 'default' : 'secondary';
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Todos os Usuários</CardTitle>
+            <CardDescription>Visualize, gerencie e adicione novos usuários.</CardDescription>
+          </div>
+          <Button onClick={handleAddNew}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Adicionar Usuário
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nome</TableHead>
+                <TableHead>Cargo</TableHead>
+                <TableHead>Distrito</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-col">
+                        <span>{user.name}</span>
+                        <span className="text-xs text-muted-foreground">{user.email}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>{user.role}</TableCell>
+                  <TableCell>{user.district}</TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant={getStatusVariant(user.status)}>
+                      {user.status === 'active' ? 'Ativo' : 'Inativo'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menu</span>
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEdit(user)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[625px]">
+          <DialogHeader>
+            <DialogTitle>{form.getValues('id') ? 'Editar Usuário' : 'Criar Novo Usuário'}</DialogTitle>
+            <DialogDescription>
+              Preencha os detalhes abaixo. Clique em salvar para finalizar.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nome Completo</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Ex: João da Silva" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>E-mail</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cargo</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione um cargo" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {availableRoles.map(role => (
+                            <SelectItem key={role} value={role}>{role}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="district"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Distrito (Escola)</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione um distrito" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {availableDistricts.map(dist => (
+                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-4">
+                        <div className="space-y-0.5">
+                            <FormLabel>Status</FormLabel>
+                            <FormDescription>
+                                Usuários inativos não podem acessar a plataforma.
+                            </FormDescription>
+                        </div>
+                        <FormControl>
+                            <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            />
+                        </FormControl>
+                    </FormItem>
+                )}
+                />
+
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">Cancelar</Button>
+                </DialogClose>
+                <Button type="submit">Salvar</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. Isso excluirá permanentemente o usuário da plataforma.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setUserToDelete(null)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => userToDelete && handleDelete(userToDelete)}>
+              Sim, excluir usuário
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

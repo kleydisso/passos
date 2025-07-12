@@ -1,9 +1,60 @@
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Users, ArrowLeft } from "lucide-react";
+import { UserManagementClient } from '@/components/admin/user-management-client';
+import { ArrowLeft, Users } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
+
+// Dados de simulação para os usuários
+const usersData = [
+  {
+    id: 'user-1',
+    name: 'Carlos Almeida',
+    email: 'carlos.almeida@email.com',
+    role: 'Secretário',
+    district: 'Escola Modelo de Inovação',
+    status: 'active',
+  },
+  {
+    id: 'user-2',
+    name: 'Beatriz Costa',
+    email: 'beatriz.costa@email.com',
+    role: 'Diretor',
+    district: 'Escola Modelo de Inovação',
+    status: 'active',
+  },
+  {
+    id: 'user-3',
+    name: 'Alan Turing',
+    email: 'alan.turing@email.com',
+    role: 'Professor',
+    district: 'Escola Modelo de Inovação',
+    status: 'active',
+  },
+  {
+    id: 'user-4',
+    name: 'Ada Lovelace',
+    email: 'ada.lovelace@email.com',
+    role: 'Professor',
+    district: 'Colégio Futuro Brilhante',
+    status: 'active',
+  },
+  {
+    id: 'user-5',
+    name: 'Mariana Silva',
+    email: 'mariana.silva@email.com',
+    role: 'Coordenador',
+    district: 'Centro Educacional Aprender Mais',
+    status: 'inactive',
+  },
+];
+
 
 export default function AdminUsersPage() {
+  const availableDistricts = [
+    'Escola Modelo de Inovação',
+    'Colégio Futuro Brilhante',
+    'Centro Educacional Aprender Mais',
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -12,20 +63,13 @@ export default function AdminUsersPage() {
                 <ArrowLeft className="h-4 w-4" />
             </Button>
         </Link>
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciar Usuários</h1>
+         <Users className="h-8 w-8 text-primary" />
+        <div>
+            <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciamento de Usuários</h1>
+            <p className="text-muted-foreground">Adicione, edite e gerencie os usuários da plataforma.</p>
+        </div>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            Usuários
-          </CardTitle>
-          <CardDescription>Página de gerenciamento de usuários em construção.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p>Em breve, você poderá adicionar, editar e remover usuários aqui.</p>
-        </CardContent>
-      </Card>
+      <UserManagementClient initialUsers={usersData} availableDistricts={availableDistricts} />
     </div>
   );
 }
