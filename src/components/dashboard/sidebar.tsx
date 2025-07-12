@@ -1,7 +1,6 @@
 
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   SidebarHeader,
@@ -73,10 +72,10 @@ export function DashboardSidebar() {
                         tooltip={{ children: link.label }}
                         className="justify-start"
                     >
-                      <>
+                      <div className="flex gap-2 items-center">
                         <link.icon className="h-5 w-5" />
                         <span className="group-data-[collapsible=icon]:hidden">{link.label}</span>
-                      </>
+                      </div>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             ))}
@@ -87,10 +86,10 @@ export function DashboardSidebar() {
          <SidebarMenu>
             <SidebarMenuItem>
                 <SidebarMenuButton href="/login" tooltip={{ children: "Sair" }} className="justify-start text-red-500 hover:bg-red-500/10 hover:text-red-600">
-                  <>
+                  <div className="flex gap-2 items-center">
                     <LogOut className="h-5 w-5" />
                     <span className="group-data-[collapsible=icon]:hidden">Sair</span>
-                  </>
+                  </div>
                 </SidebarMenuButton>
             </SidebarMenuItem>
          </SidebarMenu>
