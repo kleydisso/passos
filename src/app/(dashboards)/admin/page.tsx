@@ -1,6 +1,6 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare } from 'lucide-react';
+import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -26,6 +26,13 @@ const adminCards = [
         icon: BarChartBig,
         link: "/admin/analytics",
         action: "Ver Análises"
+    },
+    {
+        title: "Criar Avaliações",
+        description: "Elaborar e agendar provas e testes para as turmas.",
+        icon: FileText,
+        link: "/admin/exams/create",
+        action: "Nova Avaliação"
     }
 ];
 
@@ -40,7 +47,7 @@ export default function AdminDashboard() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {adminCards.map((card, index) => (
             <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <CardHeader>

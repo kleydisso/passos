@@ -1,0 +1,297 @@
+'use client';
+
+import * as React from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Slider } from '@/components/ui/slider';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Calendar as CalendarIcon, PlusCircle, Trash2, X } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+const alternativeSchema = z.object({
+  text: z.string().min(1, 'O texto da alternativa é obrigatório.'),
+});
+
+const questionSchema = z.object({
+  questionText: z.string().min(1, 'O texto da pergunta é obrigatório.'),
+  alternatives: z.array(alternativeSchema).min(2, 'São necessárias pelo menos 2 alternativas.').max(6, 'Máximo de 6 alternativas.'),
+  correctAnswer: z.string().min(1, 'Selecione a alternativa correta.'),
+});
+
+const formSchema = z.object({
+  examTitle: z.string().min(3, 'O título da prova é obrigatório.'),
+  availability: z.object({
+    from: z.date({ required_error: 'A data de início é obrigatória.' }),
+    to: z.date({ required_error: 'A data de término é obrigatória.' }),
+  }),
+  duration: z.array(z.number()).length(1),
+  questions: z.array(questionSchema).min(1, 'A prova deve ter pelo menos uma questão.').max(50, 'Máximo de 50 questões.'),
+});
+
+export function CreateExamForm() {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      examTitle: '',
+      duration: [90],
+      questions: [],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'questions',
+  });
+
+  function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log(values);
+    toast({
+      title: 'Avaliação Criada com Sucesso!',
+      description: `A prova "${values.examTitle}" foi salva.`,
+    });
+    // Here you would typically send the data to your backend API
+  }
+
+  const addQuestion = () => {
+    if (fields.length < 50) {
+      append({
+        questionText: '',
+        alternatives: [{ text: '' }, { text: '' }],
+        correctAnswer: '0',
+      });
+    }
+  };
+
+  const addAlternative = (questionIndex: number) => {
+    const alternatives = form.getValues(`questions.${questionIndex}.alternatives`);
+    if (alternatives.length < 6) {
+      const fieldArrayName = `questions.${questionIndex}.alternatives` as const;
+      const fieldArray = form.control.getFieldState(fieldArrayName);
+      // This is a bit of a trick to append to a nested field array
+      // `react-hook-form` doesn't have a simple nested `append`
+      form.setValue(fieldArrayName, [...alternatives, { text: '' }]);
+    }
+  };
+
+  const removeAlternative = (questionIndex: number, alternativeIndex: number) => {
+    const alternatives = form.getValues(`questions.${questionIndex}.alternatives`);
+    if (alternatives.length > 2) {
+      const newAlternatives = alternatives.filter((_, i) => i !== alternativeIndex);
+      form.setValue(`questions.${questionIndex}.alternatives`, newAlternatives);
+      // Reset correct answer if it was the one removed
+      if (form.getValues(`questions.${questionIndex}.correctAnswer`) === alternativeIndex.toString()) {
+        form.setValue(`questions.${questionIndex}.correctAnswer`, '0');
+      }
+    }
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="grid md:grid-cols-3 gap-8">
+            <div className="md:col-span-1 space-y-4">
+                 <FormField
+                    control={form.control}
+                    name="examTitle"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Título da Avaliação</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Ex: Prova de Matemática - 1º Trimestre" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="availability"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                        <FormLabel>Período de Disponibilidade</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full justify-start text-left font-normal",
+                                    !field.value?.from && "text-muted-foreground"
+                                )}
+                                >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value?.from ? (
+                                    field.value.to ? (
+                                    <>
+                                        {format(field.value.from, "LLL dd, y", { locale: ptBR })} -{" "}
+                                        {format(field.value.to, "LLL dd, y", { locale: ptBR })}
+                                    </>
+                                    ) : (
+                                    format(field.value.from, "LLL dd, y", { locale: ptBR })
+                                    )
+                                ) : (
+                                    <span>Escolha as datas</span>
+                                )}
+                                </Button>
+                            </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={field.value?.from}
+                                selected={{from: field.value?.from, to: field.value?.to}}
+                                onSelect={field.onChange}
+                                numberOfMonths={2}
+                                locale={ptBR}
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+
+                <FormField
+                    control={form.control}
+                    name="duration"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Duração: {field.value[0]} minutos</FormLabel>
+                        <FormControl>
+                             <Slider
+                                min={50}
+                                max={180}
+                                step={5}
+                                value={field.value}
+                                onValueChange={field.onChange}
+                            />
+                        </FormControl>
+                        <FormDescription>De 50 minutos a 3 horas.</FormDescription>
+                        </FormItem>
+                    )}
+                />
+            </div>
+            <div className="md:col-span-2 space-y-4">
+                <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-medium">Questões</h3>
+                     <Button type="button" variant="outline" size="sm" onClick={addQuestion} disabled={fields.length >= 50}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Adicionar Questão
+                    </Button>
+                </div>
+                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
+                    {fields.map((question, qIndex) => (
+                        <Card key={question.id} className="relative">
+                            <CardHeader>
+                                <CardTitle className="flex justify-between items-center">
+                                    <span>Questão {qIndex + 1}</span>
+                                     <Button type="button" variant="ghost" size="icon" onClick={() => remove(qIndex)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                     </Button>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <FormField
+                                    control={form.control}
+                                    name={`questions.${qIndex}.questionText`}
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Enunciado da Questão</FormLabel>
+                                        <FormControl>
+                                        <Textarea placeholder="Digite o enunciado..." {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                
+                                <FormField
+                                    control={form.control}
+                                    name={`questions.${qIndex}.correctAnswer`}
+                                    render={({ field }) => (
+                                        <FormItem className="space-y-3">
+                                        <FormLabel>Alternativas (Marque a correta)</FormLabel>
+                                        <FormControl>
+                                            <RadioGroup
+                                            onValueChange={field.onChange}
+                                            defaultValue={field.value}
+                                            className="space-y-1"
+                                            >
+                                                {form.watch(`questions.${qIndex}.alternatives`).map((alt, aIndex) => (
+                                                     <FormField
+                                                        key={`${question.id}-alt-${aIndex}`}
+                                                        control={form.control}
+                                                        name={`questions.${qIndex}.alternatives.${aIndex}.text`}
+                                                        render={({ field: altField }) => (
+                                                        <FormItem className="flex items-center space-x-3 space-y-0">
+                                                            <FormControl>
+                                                                <div className="flex items-center w-full gap-2">
+                                                                    <RadioGroupItem value={aIndex.toString()} />
+                                                                    <Input placeholder={`Alternativa ${String.fromCharCode(65 + aIndex)}`} {...altField} />
+                                                                    {form.getValues(`questions.${qIndex}.alternatives`).length > 2 && (
+                                                                        <Button type="button" variant="ghost" size="icon" onClick={() => removeAlternative(qIndex, aIndex)}>
+                                                                            <X className="h-4 w-4 text-muted-foreground"/>
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </FormControl>
+                                                        </FormItem>
+                                                      )}
+                                                    />
+                                                ))}
+                                            </RadioGroup>
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                    />
+                                
+                                <Button type="button" variant="outline" size="sm" onClick={() => addAlternative(qIndex)} disabled={form.getValues(`questions.${qIndex}.alternatives`).length >= 6}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Adicionar Alternativa
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ))}
+                    {fields.length === 0 && (
+                        <div className="text-center text-muted-foreground border-2 border-dashed rounded-lg p-8">
+                            <p>Nenhuma questão adicionada.</p>
+                            <p className="text-sm">Clique em "Adicionar Questão" para começar.</p>
+                        </div>
+                    )}
+                </div>
+
+            </div>
+        </div>
+        
+        <Separator />
+        
+        <div className="flex justify-end">
+            <Button type="submit">Criar Avaliação</Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
