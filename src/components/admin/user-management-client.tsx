@@ -35,13 +35,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 
 type User = {
   id: string;
   name: string;
+  username: string;
   email: string;
   role: string;
   district: string;
+  class?: string;
   status: 'active' | 'inactive';
 };
 
@@ -53,10 +56,15 @@ interface UserManagementClientProps {
 const userFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
+  username: z.string().min(3, { message: 'O nome de usuário é obrigatório.' }),
   email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.string().min(1, { message: 'Selecione um distrito.' }),
+  class: z.string().optional(),
   status: z.boolean().default(true),
+}).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.class), {
+    message: "A turma é obrigatória para alunos.",
+    path: ["class"],
 });
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -73,6 +81,7 @@ type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
 
 const availableRoles = ['Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor'];
+const availableClasses = ['Turma 3º A', 'Turma 1º A', 'Turma 2º B', 'Turma 3º B']; // Simulação
 
 export function UserManagementClient({ initialUsers, availableDistricts }: UserManagementClientProps) {
   const [users, setUsers] = React.useState<User[]>(initialUsers);
@@ -87,20 +96,16 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     defaultValues: {
       id: undefined,
       name: '',
+      username: '',
       email: '',
       role: '',
       district: '',
+      class: '',
       status: true,
     },
   });
 
-  const passwordForm = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordFormSchema),
-    defaultValues: {
-      password: '',
-      confirmPassword: '',
-    },
-  });
+  const watchRole = userForm.watch('role');
 
   const handleEdit = (user: User) => {
     userForm.reset({
@@ -114,9 +119,11 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     userForm.reset({
       id: undefined,
       name: '',
+      username: '',
       email: '',
       role: '',
       district: '',
+      class: '',
       status: true,
     });
     setIsModalOpen(true);
@@ -141,11 +148,12 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     const userData: User = {
         ...values,
         id: values.id || uuidv4(),
-        status: values.status ? 'active' : 'inactive'
+        status: values.status ? 'active' : 'inactive',
+        class: values.role === 'Aluno' ? values.class : undefined
     };
 
     if (isEditing) {
-      setUsers(prev => prev.map(u => (u.id === userData.id ? { ...u, ...values, status: values.status ? 'active' : 'inactive' } : u)));
+      setUsers(prev => prev.map(u => (u.id === userData.id ? userData : u)));
       toast({
         title: 'Usuário Atualizado!',
         description: `Os dados de "${values.name}" foram atualizados.`,
@@ -257,8 +265,9 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
           </DialogHeader>
           <Form {...userForm}>
             <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
+               <div className="space-y-2">
+                 <h4 className="text-sm font-medium">Dados de Identificação</h4>
+                 <FormField
                   control={userForm.control}
                   name="name"
                   render={({ field }) => (
@@ -271,71 +280,119 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={userForm.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>E-mail</FormLabel>
-                      <FormControl>
-                        <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={userForm.control}
-                  name="role"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cargo</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                 <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                    control={userForm.control}
+                    name="username"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Nome de usuário</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione um cargo" />
-                          </SelectTrigger>
+                            <Input placeholder="Ex: joao.silva" {...field} />
                         </FormControl>
-                        <SelectContent>
-                          {availableRoles.map(role => (
-                            <SelectItem key={role} value={role}>{role}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={userForm.control}
-                  name="district"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Distrito (Escola)</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={userForm.control}
+                    name="email"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>E-mail</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione um distrito" />
-                          </SelectTrigger>
+                            <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
                         </FormControl>
-                        <SelectContent>
-                          {availableDistricts.map(dist => (
-                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                 </div>
+               </div>
+
+              <Separator />
+              
+              <div className="space-y-4">
+                 <h4 className="text-sm font-medium">Dados de Alocação</h4>
+                 <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                    control={userForm.control}
+                    name="role"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Cargo</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecione um cargo" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {availableRoles.map(role => (
+                                <SelectItem key={role} value={role}>{role}</SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={userForm.control}
+                    name="district"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Distrito (Escola)</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecione um distrito" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {availableDistricts.map(dist => (
+                                <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+
+                {watchRole === 'Aluno' && (
+                     <FormField
+                        control={userForm.control}
+                        name="class"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Turma</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecione uma turma" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {availableClasses.map(cls => (
+                                    <SelectItem key={cls} value={cls}>{cls}</SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                )}
               </div>
+
+             
               <FormField
                 control={userForm.control}
                 name="status"
                 render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-4">
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm !mt-6">
                         <div className="space-y-0.5">
                             <FormLabel>Status</FormLabel>
                             <FormDescription>

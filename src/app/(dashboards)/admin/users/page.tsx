@@ -8,6 +8,7 @@ const usersData = [
   {
     id: 'user-1',
     name: 'Carlos Almeida',
+    username: 'carlos.almeida',
     email: 'carlos.almeida@email.com',
     role: 'Secretário',
     district: 'Escola Modelo de Inovação',
@@ -16,6 +17,7 @@ const usersData = [
   {
     id: 'user-2',
     name: 'Beatriz Costa',
+    username: 'beatriz.costa',
     email: 'beatriz.costa@email.com',
     role: 'Diretor',
     district: 'Escola Modelo de Inovação',
@@ -24,6 +26,7 @@ const usersData = [
   {
     id: 'user-3',
     name: 'Alan Turing',
+    username: 'alan.turing',
     email: 'alan.turing@email.com',
     role: 'Professor',
     district: 'Escola Modelo de Inovação',
@@ -32,6 +35,7 @@ const usersData = [
   {
     id: 'user-4',
     name: 'Ada Lovelace',
+    username: 'ada.lovelace',
     email: 'ada.lovelace@email.com',
     role: 'Professor',
     district: 'Colégio Futuro Brilhante',
@@ -40,6 +44,7 @@ const usersData = [
   {
     id: 'user-5',
     name: 'Mariana Silva',
+    username: 'mariana.silva',
     email: 'mariana.silva@email.com',
     role: 'Coordenador',
     district: 'Centro Educacional Aprender Mais',
