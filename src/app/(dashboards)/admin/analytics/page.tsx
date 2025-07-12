@@ -75,16 +75,20 @@ const CustomLegend = () => {
 
 export default function AnalyticsPage() {
   const [selectedDistrict, setSelectedDistrict] = React.useState('geral');
-  const [selectedClass, setSelectedClass] = React.useState('');
+  const [selectedClass, setSelectedClass] = React.useState('all-classes');
 
   const handleDistrictChange = (districtId: string) => {
     setSelectedDistrict(districtId);
-    setSelectedClass('');
+    setSelectedClass('all-classes');
   }
+
+  const handleClassChange = (classId: string) => {
+    setSelectedClass(classId === 'all-classes' ? 'all-classes' : classId);
+  };
   
-  const currentKey = selectedClass || selectedDistrict;
+  const currentKey = selectedClass === 'all-classes' ? selectedDistrict : selectedClass;
   const currentData = performanceData[currentKey] || performanceData['geral'];
-  const currentTitle = selectedClass ? districtData[selectedDistrict as keyof typeof districtData].classes.find(c => c.id === selectedClass)?.name : districtData[selectedDistrict as keyof typeof districtData].name;
+  const currentTitle = selectedClass !== 'all-classes' ? districtData[selectedDistrict as keyof typeof districtData].classes.find(c => c.id === selectedClass)?.name : districtData[selectedDistrict as keyof typeof districtData].name;
 
   return (
     <div className="space-y-6">
@@ -119,12 +123,12 @@ export default function AnalyticsPage() {
                         ))}
                     </SelectContent>
                 </Select>
-                <Select value={selectedClass} onValueChange={setSelectedClass} disabled={selectedDistrict === 'geral'}>
+                <Select value={selectedClass} onValueChange={handleClassChange} disabled={selectedDistrict === 'geral'}>
                     <SelectTrigger>
                         <div className='flex items-center gap-2'><School className="h-4 w-4 text-muted-foreground"/> <SelectValue placeholder="Selecione uma turma" /></div>
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">Todas as turmas</SelectItem>
+                        <SelectItem value="all-classes">Todas as turmas</SelectItem>
                         {selectedDistrict !== 'geral' && districtData[selectedDistrict as keyof typeof districtData].classes.map((cls: any) => (
                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                         ))}
