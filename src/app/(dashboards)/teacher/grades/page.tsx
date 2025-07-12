@@ -1,4 +1,3 @@
-
 import { PenSquare } from 'lucide-react';
 import { GradeManagementClient } from '@/components/teacher/grade-management-client';
 
@@ -8,7 +7,7 @@ const districtsData = [
   { id: 'dist2', name: 'Colégio Futuro Brilhante' },
 ];
 
-const classesData = {
+const classesData: Record<string, { id: string; name: string }[]> = {
   dist1: [
     { id: 'classA', name: 'Turma 3º A' },
     { id: 'classB', name: 'Turma 3º B' },
@@ -16,7 +15,7 @@ const classesData = {
   dist2: [{ id: 'classC', name: 'Turma 1º A' }],
 };
 
-const studentsData = {
+const studentsData: Record<string, { id: string; name: string; grade: string | null }[]> = {
   classA: [
     { id: 's1', name: 'João Silva', grade: '9.5' },
     { id: 's2', name: 'Maria Oliveira', grade: '10.0' },
@@ -36,8 +35,8 @@ const studentsData = {
   ],
 };
 
-// Supondo que o usuário logado é um professor
-const currentUserRole = 'professor';
+// Supondo que o usuário logado é um professor. Mude para 'diretor' para testar a permissão de edição.
+const currentUserRole = 'professor'; 
 
 export default function TeacherGradesPage() {
   return (

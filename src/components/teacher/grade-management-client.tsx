@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -9,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { Check, Edit, Loader2, Save, Search, X } from 'lucide-react';
+import { Check, Edit, Save, Search, X } from 'lucide-react';
 import { Badge } from '../ui/badge';
 
 // --- TIPOS ---
@@ -54,7 +53,8 @@ export function GradeManagementClient({
 
   const handleEditClick = (student: Student) => {
     const hasGrade = student.grade !== null;
-    const canEdit = userRole === 'diretor' || userRole === 'admin' || !hasGrade;
+    // Permite edição se for diretor/coordenador, ou se for professor e a nota ainda não foi lançada.
+    const canEdit = userRole === 'diretor' || userRole === 'admin' || userRole === 'coordenador' || !hasGrade;
 
     if (canEdit) {
       setEditingStudentId(student.id);
@@ -63,14 +63,14 @@ export function GradeManagementClient({
       toast({
         variant: 'destructive',
         title: 'Permissão Negada',
-        description: 'A nota já foi lançada. Apenas o diretor pode alterá-la.',
+        description: 'A nota já foi lançada. Apenas o diretor ou coordenador pode alterá-la.',
       });
     }
   };
 
   const handleSaveGrade = (studentId: string) => {
     // Validação da nota (ex: entre 0 e 10)
-    const gradeValue = parseFloat(currentGrade);
+    const gradeValue = parseFloat(currentGrade.replace(',', '.'));
     if (isNaN(gradeValue) || gradeValue < 0 || gradeValue > 10) {
         toast({
             variant: 'destructive',
@@ -88,13 +88,13 @@ export function GradeManagementClient({
       description: `A nota do aluno foi atualizada para ${gradeValue.toFixed(1)}.`,
     });
     setEditingStudentId(null);
+    setCurrentGrade('');
   };
   
   const handleCancelEdit = () => {
     setEditingStudentId(null);
     setCurrentGrade('');
   };
-
 
   const filteredStudents = students.filter(student =>
     student.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -103,9 +103,7 @@ export function GradeManagementClient({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Filtros de Seleção</CardTitle>
-        <CardDescription>Selecione um distrito e uma turma para começar.</CardDescription>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
             <SelectTrigger>
               <SelectValue placeholder="Selecione um Distrito" />
@@ -168,10 +166,7 @@ export function GradeManagementClient({
                       <TableCell className="text-center">
                         {editingStudentId === student.id ? (
                            <Input
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="10"
+                            type="text"
                             className="text-center"
                             value={currentGrade}
                             onChange={(e) => setCurrentGrade(e.target.value)}
@@ -184,7 +179,7 @@ export function GradeManagementClient({
                         ) : student.grade !== null ? (
                           <Badge variant="default">{student.grade}</Badge>
                         ) : (
-                          <Badge variant="secondary">Pendente</Badge>
+                          <span className="text-muted-foreground">--</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
