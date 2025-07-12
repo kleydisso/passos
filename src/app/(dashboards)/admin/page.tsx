@@ -51,7 +51,7 @@ export default function AdminDashboard() {
                     <CardDescription>{card.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-end">
-                    <Link href={card.link} className="w-full">
+                    <Link href={card.link} passHref className="w-full">
                         <Button variant="outline" className="w-full">
                             {card.action}
                         </Button>
