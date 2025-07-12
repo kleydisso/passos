@@ -22,7 +22,7 @@ const studentLinks = [
 const teacherLinks = [
   { href: '/teacher', label: 'Painel', icon: LayoutDashboard },
   { href: '/teacher/students', label: 'Alunos', icon: Users },
-  { href: '/teacher/grades', label: 'Lançar Notas', icon: PenSquare },
+  { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
   { href: '/teacher/chat', label: 'Chat', icon: MessageSquare },
 ];
 
@@ -33,7 +33,7 @@ const adminLinks = [
   { href: '/admin/classes', label: 'Turmas', icon: School2 },
   { href: '/admin/courses', label: 'Cursos', icon: BookOpen },
   { href: '/admin/exams', label: 'Avaliações', icon: FileText },
-  { href: '/teacher/grades', label: 'Lançar Notas', icon: PenSquare },
+  { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
   { href: '/admin/analytics', label: 'Análises', icon: BarChart },
 ];
 

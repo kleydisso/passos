@@ -48,7 +48,7 @@ const adminCards = [
         title: "Lançar Notas",
         description: "Visualizar e editar as notas dos alunos.",
         icon: PenSquare,
-        link: "/teacher/grades",
+        link: "/grades",
         action: "Gerenciar Notas"
     }
 ];
