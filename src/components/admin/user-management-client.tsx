@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MoreVertical, Pencil, Trash2, KeyRound, X, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, KeyRound, X, Loader2, AtSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +38,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import type { User, District, Class } from '@/types';
 import { addUser, deleteUser, resetUserPassword, updateUser } from '@/services/users';
+import { cn } from '@/lib/utils';
 
 type CurrentUserRole = 'Super-Administrador' | 'Diretora Social' | 'Secretário' | 'Diretor';
 
@@ -59,14 +60,16 @@ const userFormSchema = z.object({
   classId: z.string().optional(),
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
+  isCommunityLogin: z.boolean().default(false),
   status: z.boolean().default(true),
 }).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId), {
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    if (data.id) return true; 
+    if (data.isCommunityLogin) return true; // Se for login @Community, senha não é necessária.
+    if (data.id) return true; // Se estiver editando, senha não é obrigatória.
     if (!data.password || data.password.length < 8) {
-        return false;
+        return false; // Se for novo usuário sem @Community, senha é obrigatória.
     }
     return data.password === data.confirmPassword;
 }, {
@@ -133,6 +136,7 @@ export function UserManagementClient({
       classId: '',
       password: '',
       confirmPassword: '',
+      isCommunityLogin: false,
       status: true,
     },
   });
@@ -143,6 +147,9 @@ export function UserManagementClient({
   });
 
   const watchRole = userForm.watch('role');
+  const watchUsername = userForm.watch('username');
+  const isCommunityLogin = userForm.watch('isCommunityLogin');
+  const isEditing = !!userForm.watch('id');
 
   const handleEdit = (user: User) => {
     userForm.reset({
@@ -165,6 +172,7 @@ export function UserManagementClient({
       classId: '',
       password: '',
       confirmPassword: '',
+      isCommunityLogin: false,
       status: true,
     });
     setIsModalOpen(true);
@@ -191,8 +199,8 @@ export function UserManagementClient({
     setIsSubmitting(true);
     const isEditing = !!values.id;
 
-    if (!isEditing && (!values.password || values.password.length < 8)) {
-        userForm.setError("password", { message: "A senha é obrigatória na criação (mínimo 8 caracteres)."});
+    if (!isEditing && !values.isCommunityLogin && (!values.password || values.password.length < 8)) {
+        userForm.setError("password", { message: "A senha é obrigatória (mínimo 8 caracteres)."});
         setIsSubmitting(false);
         return;
     }
@@ -250,6 +258,10 @@ export function UserManagementClient({
     // Se o usuário logado não for Super-Admin, aplicamos o filtro extra de cargo.
     if (userRole !== 'Super-Administrador') {
         const allowedRoles = ['Professor', 'Aluno'];
+        // Se o roleFilter não for 'all', também o aplicamos.
+        if (roleFilter !== 'all') {
+            return districtMatch && allowedRoles.includes(user.role) && user.role === roleFilter;
+        }
         return districtMatch && allowedRoles.includes(user.role);
     }
     
@@ -267,10 +279,9 @@ export function UserManagementClient({
     return user.district[0] ? getDistrictName(user.district[0]) : 'N/A';
   }
 
-  const canCreateOrEdit = userRole === 'Super-Administrador' || userRole === 'Secretário' || userRole === 'Diretor';
-  const canDelete = userRole === 'Super-Administrador' || userRole === 'Diretor';
-  const canOnlyResetPassword = userRole === 'Diretora Social';
-
+  const canCreateOrEdit = userRole === 'Super-Administrador';
+  const canDelete = userRole === 'Super-Administrador';
+  const canOnlyResetPassword = userRole === 'Diretora Social' || userRole === 'Diretor';
 
   return (
     <>
@@ -293,19 +304,17 @@ export function UserManagementClient({
                         ))}
                     </SelectContent>
                 </Select>
-                {!canOnlyResetPassword && userRole === 'Super-Administrador' && (
-                    <Select value={roleFilter} onValueChange={setRoleFilter}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
-                            <SelectValue placeholder="Filtrar por cargo..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Todos os Cargos</SelectItem>
-                            {availableRoles.map(role => (
-                                <SelectItem key={role} value={role}>{role}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
+                 <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Filtrar por cargo..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Todos os Cargos</SelectItem>
+                        {availableRoles.map(role => (
+                            <SelectItem key={role} value={role}>{role}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
                 {canCreateOrEdit && (
                     <Button onClick={handleAddNew} className="flex-shrink-0">
                         <PlusCircle className="mr-2 h-4 w-4" />
@@ -363,10 +372,12 @@ export function UserManagementClient({
                             Editar
                           </DropdownMenuItem>
                         )}
-                         <DropdownMenuItem onClick={() => handleResetPassword(user)}>
-                          <KeyRound className="mr-2 h-4 w-4" />
-                          Redefinir Senha
-                        </DropdownMenuItem>
+                         {(canCreateOrEdit || canOnlyResetPassword) && (
+                            <DropdownMenuItem onClick={() => handleResetPassword(user)}>
+                                <KeyRound className="mr-2 h-4 w-4" />
+                                Redefinir Senha
+                            </DropdownMenuItem>
+                         )}
                         {canDelete && (
                             <>
                                 <DropdownMenuSeparator />
@@ -427,52 +438,70 @@ export function UserManagementClient({
                     />
                  </div>
                </div>
-
-                {!userForm.getValues('id') && (
+                
+                {!isEditing && (
                     <>
                         <Separator />
                         <div className="space-y-2">
                             <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                               <FormField
+                            <div className="space-y-4 rounded-md border p-4">
+                                <FormField
                                     control={userForm.control}
                                     name="username"
                                     render={({ field }) => (
-                                        <FormItem className="md:col-span-1">
+                                        <FormItem>
                                             <FormLabel>Usuário</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="joao.silva" {...field} />
+                                                <Input placeholder="joao.silva" {...field} disabled={isCommunityLogin} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
-                                <FormField
-                                    control={userForm.control}
-                                    name="password"
-                                    render={({ field }) => (
-                                        <FormItem className="md:col-span-1">
-                                            <FormLabel>Senha</FormLabel>
-                                            <FormControl>
-                                                <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={userForm.control}
-                                    name="confirmPassword"
-                                    render={({ field }) => (
-                                        <FormItem className="md:col-span-1">
-                                            <FormLabel>Confirmar Senha</FormLabel>
-                                            <FormControl>
-                                                <Input type="password" placeholder="Repita a senha" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+
+                                {watchRole !== 'Super-Administrador' && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && (
+                                     <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isCommunityLogin', true)}>
+                                        <AtSign className="mr-2 h-4 w-4" />
+                                        Continuar com @Community
+                                     </Button>
+                                )}
+                                
+                                <div className={cn("space-y-4", (isCommunityLogin) && "opacity-50")}>
+                                     <FormField
+                                        control={userForm.control}
+                                        name="password"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Senha</FormLabel>
+                                                <FormControl>
+                                                    <Input type="password" placeholder="Mínimo 8 caracteres" {...field} disabled={isCommunityLogin} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={userForm.control}
+                                        name="confirmPassword"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Confirmar Senha</FormLabel>
+                                                <FormControl>
+                                                    <Input type="password" placeholder="Repita a senha" {...field} disabled={isCommunityLogin} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                                {isCommunityLogin && (
+                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md">
+                                        Login com @Community ativado. Não é necessário definir uma senha.
+                                        <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => userForm.setValue('isCommunityLogin', false)}>
+                                            Cancelar
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </>
@@ -705,3 +734,5 @@ export function UserManagementClient({
     </>
   );
 }
+
+    
