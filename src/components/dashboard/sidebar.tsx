@@ -64,15 +64,7 @@ const roleNames: { [key:string]: string } = {
 
 const getRoleFromPath = (path: string) => {
     const segments = path.split('/').filter(Boolean);
-    if (segments.length > 0) {
-        switch (segments[0]) {
-            case 'admin': return 'admin';
-            case 'teacher': return 'teacher';
-            case 'student': return 'student';
-            case 'social-director': return 'social-director';
-            default: break;
-        }
-    }
+    
     // Fallback for shared pages, trying to infer from previous page.
     // This is a client-side only solution for hydration safety.
     if (typeof window !== 'undefined' && document.referrer) {
@@ -84,12 +76,24 @@ const getRoleFromPath = (path: string) => {
                     case 'admin': return 'admin';
                     case 'social-director': return 'social-director';
                     case 'teacher': return 'teacher';
+                    // Do not return student here, to let the current path take precedence
                 }
             }
         } catch (e) {
             // Invalid URL in referrer, ignore.
         }
     }
+
+    if (segments.length > 0) {
+        switch (segments[0]) {
+            case 'admin': return 'admin';
+            case 'teacher': return 'teacher';
+            case 'student': return 'student';
+            case 'social-director': return 'social-director';
+            default: break;
+        }
+    }
+    
     // Default if no referrer is available or doesn't match
     return 'student';
 };

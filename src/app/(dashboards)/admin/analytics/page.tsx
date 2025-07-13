@@ -1,3 +1,4 @@
+
 // src/app/(dashboards)/admin/analytics/page.tsx
 'use client';
 

@@ -1,3 +1,4 @@
+
 'use server';
 import { db } from '@/lib/firebase/config';
 import type { Student } from '@/types';
@@ -50,11 +51,6 @@ export async function saveStudentGrade(studentId: string, examId: string, grade:
 // Mock para dados de performance para a análise geral.
 // Em um app real, isso seria uma agregação complexa de dados de notas e avaliações.
 export async function getPerformanceData(key: string) {
-    // Simulação.
-    return [
-        { name: 'Desempenho Baixo', value: Math.floor(Math.random() * 5), fill: 'hsl(var(--destructive))' },
-        { name: 'Recuperação', value: Math.floor(Math.random() * 10), fill: 'hsl(var(--chart-4))' },
-        { name: 'Regular', value: Math.floor(Math.random() * 25), fill: 'hsl(var(--chart-2))' },
-        { name: 'Bom', value: Math.floor(Math.random() * 15), fill: 'hsl(var(--primary))' },
-    ];
+    // Retorna vazio por padrão para não mostrar dados falsos.
+    return [];
 }
