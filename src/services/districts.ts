@@ -1,14 +1,26 @@
+
 'use server';
 
 import { db } from '@/lib/firebase/config';
 import type { District } from '@/types';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc } from 'firebase/firestore';
 
 const districtsCollection = collection(db, 'districts');
 
 export async function getDistricts(): Promise<District[]> {
   const snapshot = await getDocs(districtsCollection);
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as District));
+}
+
+export async function getDistrictById(id: string): Promise<District | null> {
+    const districtDocRef = doc(db, 'districts', id);
+    const districtSnap = await getDoc(districtDocRef);
+
+    if (districtSnap.exists()) {
+        return { id: districtSnap.id, ...districtSnap.data() } as District;
+    }
+    
+    return null;
 }
 
 export async function addDistrict(district: Omit<District, 'id'>): Promise<District> {

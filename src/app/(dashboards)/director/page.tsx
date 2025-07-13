@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, UserCog, BarChart, Eye } from 'lucide-react';
+import { UserCog, BarChart, Eye } from 'lucide-react';
 import Link from 'next/link';
 
 const directorCards = [
@@ -19,7 +19,7 @@ const directorCards = [
         title: "Análise de Desempenho",
         description: "Acompanhe o desempenho geral e por turma do seu distrito.",
         icon: BarChart,
-        link: "/admin/analytics",
+        link: "/director/analytics",
         action: "Ver Análises"
     },
     {
@@ -38,7 +38,7 @@ export default function DirectorDashboard() {
         <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Diretor</h1>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {directorCards.map((card, index) => (
             <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <CardHeader>
