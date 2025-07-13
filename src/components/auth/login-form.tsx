@@ -43,10 +43,15 @@ export function LoginForm() {
     // Simula uma chamada de API
     setTimeout(() => {
       setIsLoading(false);
+      const usernameLower = values.username.toLowerCase();
       // Em uma aplicação real, você faria a autenticação aqui.
       // Redireciona com base no nome de usuário, ignorando maiúsculas/minúsculas.
-      if (values.username.toLowerCase() === 'kayamsilva') {
+      if (usernameLower === 'kayamsilva' || usernameLower === 'admin') {
         router.push('/admin');
+      } else if (usernameLower === 'diretora.social') {
+        router.push('/social-director');
+      } else if (usernameLower === 'professor') {
+        router.push('/teacher');
       } else {
         router.push('/student');
       }
