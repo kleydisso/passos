@@ -39,7 +39,7 @@ import { Separator } from '@/components/ui/separator';
 import type { User, District, Class } from '@/types';
 import { addUser, deleteUser, resetUserPassword, updateUser } from '@/services/users';
 
-type CurrentUserRole = 'Super-Administrador' | 'Diretora Social' | 'Secretário';
+type CurrentUserRole = 'Super-Administrador' | 'Diretora Social' | 'Secretário' | 'Diretor';
 
 interface UserManagementClientProps {
   initialUsers: User[];
@@ -247,7 +247,7 @@ export function UserManagementClient({
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
     const roleMatch = roleFilter === 'all' || user.role === roleFilter;
 
-    if (userRole === 'Diretora Social' || userRole === 'Secretário') {
+    if (userRole === 'Diretora Social' || userRole === 'Secretário' || userRole === 'Diretor') {
         return districtMatch && (user.role === 'Professor' || user.role === 'Aluno');
     }
 
@@ -264,8 +264,8 @@ export function UserManagementClient({
     return user.district[0] ? getDistrictName(user.district[0]) : 'N/A';
   }
 
-  const canCreateOrEdit = userRole === 'Super-Administrador' || userRole === 'Secretário';
-  const canDelete = userRole === 'Super-Administrador';
+  const canCreateOrEdit = userRole === 'Super-Administrador' || userRole === 'Secretário' || userRole === 'Diretor';
+  const canDelete = userRole === 'Super-Administrador' || userRole === 'Diretor';
   const canOnlyResetPassword = userRole === 'Diretora Social';
 
 

@@ -4,37 +4,16 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BarChart, School2, PenSquare, UserCog } from 'lucide-react';
+import { Users, UserCog } from 'lucide-react';
 import Link from 'next/link';
 
 const directorCards = [
     {
-        title: "Gerenciar Professores",
-        description: "Adicionar, remover e editar dados dos professores.",
+        title: "Gerenciar Professores e Alunos",
+        description: "Adicionar, editar e remover professores e alunos do seu distrito.",
         icon: UserCog,
-        link: "/admin/users",
-        action: "Ver Professores"
-    },
-    {
-        title: "Gerenciar Turmas",
-        description: "Criar e organizar as turmas do seu distrito.",
-        icon: School2,
-        link: "/admin/classes",
-        action: "Ver Turmas"
-    },
-    {
-        title: "Lançamento de Notas",
-        description: "Lançar e editar as notas dos alunos.",
-        icon: PenSquare,
-        link: "/grades",
-        action: "Lançar Notas"
-    },
-    {
-        title: "Desempenho Geral",
-        description: "Acompanhe o desempenho geral do seu distrito.",
-        icon: BarChart,
-        link: "/admin/analytics",
-        action: "Ver Desempenho"
+        link: "/admin/users", // A página de usuários já lida com as permissões
+        action: "Gerenciar Usuários"
     },
 ];
 
