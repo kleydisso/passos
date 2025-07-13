@@ -56,7 +56,7 @@ const adminCards = [
         action: "Gerenciar Notas"
     },
     {
-        title: "Análise da Plataforma",
+        title: "Análise de Desempenho",
         description: "Visualizar estatísticas de desempenho geral.",
         icon: BarChart,
         link: "/admin/analytics",
@@ -120,11 +120,11 @@ export default function AdminDashboard() {
                     <CardDescription>{card.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-end">
-                    <Button variant="outline" className="w-full" asChild>
-                        <Link href={card.link}>
+                     <Link href={card.link} className="w-full">
+                        <Button variant="outline" className="w-full">
                             {card.action}
-                        </Link>
-                    </Button>
+                        </Button>
+                    </Link>
                 </CardContent>
             </Card>
         ))}

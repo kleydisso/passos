@@ -42,7 +42,7 @@ const socialDirectorLinks = [
     { href: '/social-director', label: 'Painel', icon: LayoutDashboard },
     { href: '/social-director/users', label: 'Usuários', icon: Users },
     { href: '/social-director/students', label: 'Alunos', icon: Users },
-    { href: '/admin/analytics', label: 'Análises', icon: BarChart },
+    { href: '/social-director/analytics', label: 'Análises', icon: BarChart },
     { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
     { href: '/admin/exams', label: 'Avaliações', icon: FileText },
 ];

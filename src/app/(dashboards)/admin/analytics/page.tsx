@@ -100,7 +100,7 @@ export default function AnalyticsPage() {
             </Link>
             <BarChartIcon className="h-8 w-8 text-primary" />
             <div>
-                 <h1 className="font-headline text-3xl font-bold tracking-tight">Análise da Plataforma</h1>
+                 <h1 className="font-headline text-3xl font-bold tracking-tight">Análise de Desempenho</h1>
                  <p className="text-muted-foreground">Visão detalhada do desempenho acadêmico.</p>
             </div>
         </div>
