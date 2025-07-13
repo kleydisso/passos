@@ -20,19 +20,22 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2 } from 'lucide-react';
-import { login } from '@/services/auth';
+import { Loader2, AtSign } from 'lucide-react';
+import { login, getUserByUsername } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
+import { getDashboardLink } from '@/lib/utils';
+import { Separator } from '../ui/separator';
 
 const formSchema = z.object({
   username: z.string().min(2, { message: 'O nome de usuário é obrigatório.' }),
-  password: z.string().min(1, { message: 'A senha é obrigatória.' }),
+  password: z.string(),
 });
 
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [showCommunityButton, setShowCommunityButton] = React.useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -44,41 +47,32 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
+    setShowCommunityButton(false);
+
     try {
+        // Tenta fazer login com senha (principalmente para o admin)
         const result = await login(values.username, values.password);
 
         if (result.success && result.role) {
              if (typeof window !== 'undefined') {
                 localStorage.setItem('userId', result.userId || '');
              }
-
-             switch (result.role) {
-                case 'Super-Administrador':
-                    router.push('/admin');
-                    break;
-                case 'Secretário':
-                    router.push('/secretary');
-                    break;
-                case 'Diretor':
-                    router.push('/director');
-                    break;
-                case 'Coordenador':
-                     router.push('/admin');
-                    break;
-                case 'Editor':
-                     router.push('/admin');
-                    break;
-                case 'Diretora Social':
-                    router.push('/social-director');
-                    break;
-                case 'Professor':
-                    router.push('/teacher');
-                    break;
-                case 'Aluno':
-                    router.push('/student');
-                    break;
-                default:
-                    router.push('/student');
+             const dashboardLink = getDashboardLink(result.role.toLowerCase().replace(' ', '-'));
+             router.push(dashboardLink);
+             return; // Finaliza a função se o login com senha for bem-sucedido
+        }
+        
+        // Se o login com senha falhar, verifica se é um usuário @Community
+        if (values.password === '') {
+            const communityUser = await getUserByUsername(values.username);
+            if (communityUser) {
+                setShowCommunityButton(true);
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Falha no Login',
+                    description: 'Usuário ou senha inválidos.',
+                });
             }
         } else {
              toast({
@@ -87,6 +81,7 @@ export function LoginForm() {
                 description: result.error || 'Usuário ou senha inválidos.',
             });
         }
+
     } catch (error) {
          toast({
             variant: 'destructive',
@@ -97,6 +92,11 @@ export function LoginForm() {
         setIsLoading(false);
     }
   }
+
+  const handleCommunityLogin = () => {
+    const username = form.getValues('username');
+    router.push(`/login/confirm?username=${username}`);
+  };
 
   return (
     <Card className="shadow-lg">
@@ -110,7 +110,10 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Usuário</FormLabel>
                   <FormControl>
-                    <Input placeholder="seu.usuario" {...field} />
+                    <Input placeholder="seu.usuario" {...field} onChange={(e) => {
+                        field.onChange(e);
+                        setShowCommunityButton(false);
+                    }}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -135,6 +138,19 @@ export function LoginForm() {
             </Button>
           </form>
         </Form>
+        {showCommunityButton && (
+            <>
+                <div className="my-4 flex items-center">
+                    <Separator className="flex-1" />
+                    <span className="mx-4 text-xs text-muted-foreground">OU</span>
+                    <Separator className="flex-1" />
+                </div>
+                <Button onClick={handleCommunityLogin} variant="outline" className="w-full bg-orange-500 text-white hover:bg-orange-600 hover:text-white border-orange-500">
+                    <AtSign className="mr-2 h-4 w-4" />
+                    Continuar com @Community
+                </Button>
+            </>
+        )}
       </CardContent>
     </Card>
   );

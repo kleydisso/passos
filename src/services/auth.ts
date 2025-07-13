@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase/config';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import type { AuthResponse } from '@/types';
+import type { AuthResponse, User } from '@/types';
 
 /**
  * Autentica um usuário.
@@ -47,8 +47,13 @@ export async function login(username: string, password?: string): Promise<AuthRe
     const userDoc = querySnapshot.docs[0];
     const userData = userDoc.data();
     
-    // ATENÇÃO: Verificação de senha não está sendo feita para usuários do Firestore.
-    // Em um app real, você compararia a senha com um hash armazenado.
+    // Para login @Community, não verificamos a senha aqui.
+    // A verificação de senha só acontece para o admin.
+     if (password) {
+        // Lógica de verificação de senha para usuários normais (se implementada)
+        // Por agora, falha se uma senha for fornecida, exceto para o admin.
+        return { success: false, error: 'Login com senha disponível apenas para Super-Admin.' };
+     }
 
     return {
       success: true,
@@ -61,4 +66,32 @@ export async function login(username: string, password?: string): Promise<AuthRe
     console.error("Erro de autenticação no Firestore:", error);
     return { success: false, error: 'Ocorreu um erro no servidor.' };
   }
+}
+
+/**
+ * Busca um usuário pelo nome de usuário para o fluxo de confirmação.
+ * @param username O nome de usuário.
+ * @returns Os dados do usuário ou null se não encontrado.
+ */
+export async function getUserByUsername(username: string): Promise<User | null> {
+    try {
+        const usersRef = collection(db, 'users');
+        const q = query(
+            usersRef,
+            where('username', '==', username),
+            where('status', '==', 'active'),
+            limit(1)
+        );
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            return null;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        return { id: userDoc.id, ...userDoc.data() } as User;
+    } catch (error) {
+        console.error("Erro ao buscar usuário pelo username:", error);
+        return null;
+    }
 }

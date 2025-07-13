@@ -8,17 +8,20 @@ export function cn(...inputs: ClassValue[]) {
 
 export const getDashboardLink = (role: string) => {
     switch(role) {
-        case 'admin':
+        case 'super-administrador':
+            return '/admin';
         case 'diretor':
         case 'coordenador':
-            return '/admin';
-        case 'secretario':
+            return '/director';
+        case 'secretário':
             return '/secretary';
         case 'diretora-social':
             return '/social-director';
         case 'professor':
             return '/teacher';
+        case 'aluno':
+            return '/student';
         default:
-            return '/';
+            return '/student'; // Fallback para um painel padrão
     }
 }
