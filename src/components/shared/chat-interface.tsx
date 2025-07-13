@@ -6,25 +6,16 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Send, MessageSquare, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import type { ChatMessage } from '@/types';
+import type { ChatMessage, User } from '@/types';
 import { sendMessage } from '@/services/chat';
 import { db } from '@/lib/firebase/config';
 import { collection, query, orderBy, limit, onSnapshot, Timestamp } from 'firebase/firestore';
+import { getUserById } from '@/services/users';
 
 interface ChatInterfaceProps {
     chatId: string;
 }
 
-// Simulação de dados do usuário logado. Em um app real, viria do contexto/sessão.
-const currentUser = {
-    id: 'adminUser123',
-    name: 'Admin',
-    isTeacher: false, // Super-Admin não é professor no contexto do chat da turma
-    avatar: "https://placehold.co/100x100.png"
-};
-
-// A função de escuta (onSnapshot) deve ser implementada no lado do cliente
 function getChatMessagesQuery(chatId: string) {
     const chatCollection = collection(db, 'chats', chatId, 'messages');
     return query(chatCollection, orderBy('timestamp', 'asc'), limit(50));
@@ -34,7 +25,23 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(true);
+  const [currentUser, setCurrentUser] = React.useState<User | null>(null);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  
+  React.useEffect(() => {
+    async function fetchUser() {
+      const storedUserId = localStorage.getItem('userId');
+      if (storedUserId) {
+        try {
+          const userData = await getUserById(storedUserId);
+          setCurrentUser(userData);
+        } catch (error) {
+          console.error("Failed to fetch user for chat:", error);
+        }
+      }
+    }
+    fetchUser();
+  }, []);
 
   React.useEffect(() => {
     if (!chatId) return;
@@ -64,14 +71,14 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() === '' || !chatId) return;
+    if (newMessage.trim() === '' || !chatId || !currentUser) return;
 
     const messageData = {
         userId: currentUser.id,
         user: currentUser.name,
         text: newMessage,
-        isTeacher: currentUser.isTeacher,
-        avatar: currentUser.avatar
+        isTeacher: currentUser.role === 'Professor',
+        avatar: "https://placehold.co/100x100.png"
     };
     
     setNewMessage('');
@@ -87,7 +94,16 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
     }
   }, [messages])
 
-  const isMyMessage = (msg: ChatMessage) => msg.userId === currentUser.id;
+  const isMyMessage = (msg: ChatMessage) => msg.userId === currentUser?.id;
+  
+  if (!currentUser) {
+    return (
+      <Card className="shadow-sm h-full flex flex-col items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="mt-4 text-muted-foreground">Carregando dados do usuário...</p>
+      </Card>
+    )
+  }
 
   return (
     <Card className="shadow-sm h-full flex flex-col">
@@ -123,8 +139,8 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
                             </div>
                             {isMyMessage(msg) && (
                                 <Avatar className="h-8 w-8">
-                                    <AvatarImage src={msg.avatar} data-ai-hint="person" />
-                                    <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>
+                                    <AvatarImage src={"https://placehold.co/100x100.png"} data-ai-hint="person" />
+                                    <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             )}
                         </div>
