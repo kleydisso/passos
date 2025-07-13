@@ -297,10 +297,12 @@ export function UserManagementClient({
                         </SelectContent>
                     </Select>
                 )}
-                <Button onClick={handleAddNew} className="flex-shrink-0">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Adicionar
-                </Button>
+                {userRole !== 'Diretora Social' && (
+                    <Button onClick={handleAddNew} className="flex-shrink-0">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Adicionar
+                    </Button>
+                )}
             </div>
           </div>
         </CardHeader>
@@ -346,10 +348,12 @@ export function UserManagementClient({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(user)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Editar
-                        </DropdownMenuItem>
+                        {userRole !== 'Diretora Social' && (
+                          <DropdownMenuItem onClick={() => handleEdit(user)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Editar
+                          </DropdownMenuItem>
+                        )}
                          <DropdownMenuItem onClick={() => handleResetPassword(user)}>
                           <KeyRound className="mr-2 h-4 w-4" />
                           Redefinir Senha

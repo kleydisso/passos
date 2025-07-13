@@ -13,7 +13,7 @@ export default async function SocialDirectorUsersPage() {
       getClasses()
   ]);
 
-  const availableRoles = ['Professor', 'Aluno', 'Secretário', 'Diretor', 'Coordenador'];
+  const availableRoles = ['Professor', 'Aluno'];
 
   return (
     <div className="space-y-6">
