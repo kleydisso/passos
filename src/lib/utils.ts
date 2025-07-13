@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -11,6 +12,8 @@ export const getDashboardLink = (role: string) => {
         case 'diretor':
         case 'coordenador':
             return '/admin';
+        case 'secretario':
+            return '/secretary';
         case 'diretora-social':
             return '/social-director';
         case 'professor':

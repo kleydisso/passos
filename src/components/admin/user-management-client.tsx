@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -38,7 +39,7 @@ import { Separator } from '@/components/ui/separator';
 import type { User, District, Class } from '@/types';
 import { addUser, deleteUser, resetUserPassword, updateUser } from '@/services/users';
 
-type CurrentUserRole = 'Super-Administrador' | 'Diretora Social';
+type CurrentUserRole = 'Super-Administrador' | 'Diretora Social' | 'Secretário';
 
 interface UserManagementClientProps {
   initialUsers: User[];
@@ -246,7 +247,7 @@ export function UserManagementClient({
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
     const roleMatch = roleFilter === 'all' || user.role === roleFilter;
 
-    if (userRole === 'Diretora Social') {
+    if (userRole === 'Diretora Social' || userRole === 'Secretário') {
         return districtMatch && (user.role === 'Professor' || user.role === 'Aluno');
     }
 
@@ -262,6 +263,11 @@ export function UserManagementClient({
     }
     return user.district[0] ? getDistrictName(user.district[0]) : 'N/A';
   }
+
+  const canCreateOrEdit = userRole === 'Super-Administrador' || userRole === 'Secretário';
+  const canDelete = userRole === 'Super-Administrador';
+  const canOnlyResetPassword = userRole === 'Diretora Social';
+
 
   return (
     <>
@@ -284,20 +290,20 @@ export function UserManagementClient({
                         ))}
                     </SelectContent>
                 </Select>
-                {userRole === 'Super-Administrador' && (
+                {!canOnlyResetPassword && (
                     <Select value={roleFilter} onValueChange={setRoleFilter}>
                         <SelectTrigger className="w-full sm:w-[180px]">
                             <SelectValue placeholder="Filtrar por cargo..." />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Todos os Cargos</SelectItem>
-                            {defaultRoles.map(role => (
+                            {availableRoles.map(role => (
                                 <SelectItem key={role} value={role}>{role}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 )}
-                {userRole !== 'Diretora Social' && (
+                {canCreateOrEdit && (
                     <Button onClick={handleAddNew} className="flex-shrink-0">
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Adicionar
@@ -348,7 +354,7 @@ export function UserManagementClient({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        {userRole !== 'Diretora Social' && (
+                        {canCreateOrEdit && (
                           <DropdownMenuItem onClick={() => handleEdit(user)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             Editar
@@ -358,7 +364,7 @@ export function UserManagementClient({
                           <KeyRound className="mr-2 h-4 w-4" />
                           Redefinir Senha
                         </DropdownMenuItem>
-                        {userRole === 'Super-Administrador' && (
+                        {canDelete && (
                             <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">

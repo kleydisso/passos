@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -14,7 +15,7 @@ import type { District, Class } from '@/types';
 import { getStudentsByClassWithGrades, saveStudentGrade } from '@/services/grades';
 
 // --- TIPOS ---
-type UserRole = 'professor' | 'diretor' | 'coordenador' | 'admin' | 'diretora-social';
+type UserRole = 'professor' | 'diretor' | 'coordenador' | 'admin' | 'diretora-social' | 'secretario';
 type StudentWithGrade = { id: string; name: string; grade: string | null };
 
 interface GradeManagementClientProps {
@@ -128,7 +129,7 @@ export function GradeManagementClient({
     student.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
   
-  const isReadOnly = userRole === 'diretora-social';
+  const isReadOnly = ['diretora-social', 'secretario'].includes(userRole);
 
   return (
     <Card>

@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye } from 'lucide-react';
+import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye, UserCog } from 'lucide-react';
 import * as React from 'react';
 import { getUserById } from '@/services/users';
 
@@ -49,12 +49,20 @@ const socialDirectorLinks = [
     { href: '/social-director/exams', label: 'Exames', icon: FileText },
 ];
 
+const secretaryLinks = [
+    { href: '/secretary', label: 'Painel', icon: LayoutDashboard },
+    { href: '/secretary/users', label: 'Usuários', icon: Users },
+    { href: '/admin/classes', label: 'Turmas', icon: School2 },
+    { href: '/grades', label: 'Ver Notas', icon: Eye },
+];
+
 
 const roleIcons: { [key: string]: React.ElementType } = {
     student: GraduationCap,
     teacher: School,
     admin: Shield,
     'social-director': HeartHandshake,
+    secretary: UserCog,
 };
 
 const roleNames: { [key:string]: string } = {
@@ -62,6 +70,7 @@ const roleNames: { [key:string]: string } = {
     teacher: 'Professor',
     admin: 'Super-Admin',
     'social-director': 'Dir. Social',
+    secretary: 'Secretário',
 };
 
 
@@ -79,8 +88,10 @@ export function DashboardSidebar() {
                     case 'Super-Administrador':
                     case 'Diretor':
                     case 'Coordenador':
-                    case 'Secretário':
                         setRole('admin');
+                        break;
+                    case 'Secretário':
+                        setRole('secretary');
                         break;
                     case 'Diretora Social':
                         setRole('social-director');
@@ -116,6 +127,9 @@ export function DashboardSidebar() {
         break;
     case 'social-director':
         links = socialDirectorLinks;
+        break;
+    case 'secretary':
+        links = secretaryLinks;
         break;
     default:
         links = studentLinks;

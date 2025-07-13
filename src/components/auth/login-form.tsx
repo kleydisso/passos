@@ -57,7 +57,7 @@ export function LoginForm() {
                     router.push('/admin');
                     break;
                 case 'Secretário':
-                    router.push('/admin');
+                    router.push('/secretary');
                     break;
                 case 'Diretor':
                     router.push('/admin');

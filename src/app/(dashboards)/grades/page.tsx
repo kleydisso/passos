@@ -1,29 +1,15 @@
-import { PenSquare, ArrowLeft } from 'lucide-react';
+
+import { PenSquare, ArrowLeft, Eye } from 'lucide-react';
 import { GradeManagementClient } from '@/components/teacher/grade-management-client';
 import { getDistricts } from '@/services/districts';
 import { getClasses } from '@/services/classes';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { getDashboardLink } from '@/lib/utils';
 
 // Simulação do cargo do usuário logado.
 // Mude para 'diretor', 'coordenador', 'diretora-social', 'admin' ou 'professor' para testar as permissões.
-const currentUserRole = 'diretora-social'; 
-
-const getDashboardLink = (role: string) => {
-    switch(role) {
-        case 'admin':
-        case 'diretor':
-        case 'coordenador':
-            return '/admin';
-        case 'diretora-social':
-            return '/social-director';
-        case 'professor':
-            return '/teacher';
-        default:
-            return '/';
-    }
-}
-
+const currentUserRole = 'secretario'; 
 
 export default async function TeacherGradesPage() {
   const [districtsData, classesData] = await Promise.all([
@@ -40,6 +26,11 @@ export default async function TeacherGradesPage() {
   });
   
   const backLink = getDashboardLink(currentUserRole);
+  const isReadOnly = ['diretora-social', 'secretario'].includes(currentUserRole);
+  const title = isReadOnly ? "Visualização de Notas" : "Lançamento de Notas";
+  const description = isReadOnly ? "Consulte as notas dos alunos por distrito e turma." : "Selecione o distrito e a turma para visualizar e lançar as notas dos alunos.";
+  const Icon = isReadOnly ? Eye : PenSquare;
+
 
   return (
     <div className="space-y-6">
@@ -49,10 +40,10 @@ export default async function TeacherGradesPage() {
                 <ArrowLeft className="h-4 w-4" />
             </Button>
         </Link>
-        <PenSquare className="h-8 w-8 text-primary" />
+        <Icon className="h-8 w-8 text-primary" />
         <div>
-          <h1 className="font-headline text-3xl font-bold tracking-tight">Lançamento de Notas</h1>
-          <p className="text-muted-foreground">Selecione o distrito e a turma para visualizar e lançar as notas dos alunos.</p>
+          <h1 className="font-headline text-3xl font-bold tracking-tight">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
         </div>
       </div>
       <GradeManagementClient
