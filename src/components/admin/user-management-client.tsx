@@ -53,21 +53,19 @@ interface UserManagementClientProps {
 const userFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
-  username: z.string().min(3, { message: 'O nome de usuário é obrigatório.' }).regex(/^[a-z0-9_.]+$/, 'Use apenas letras minúsculas, números, pontos e underscores.'),
-  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }).optional().or(z.literal('')),
+  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.array(z.string()),
   classId: z.string().optional(),
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
-  isCommunityLogin: z.boolean().default(false),
   isGmailLogin: z.boolean().default(false),
   status: z.boolean().default(true),
 }).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId), {
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    if (data.isCommunityLogin || data.isGmailLogin) return true;
+    if (data.isGmailLogin) return true;
     if (data.id) return true; // Se estiver editando, senha não é obrigatória.
     if (!data.password || data.password.length < 8) {
         return false;
@@ -130,14 +128,12 @@ export function UserManagementClient({
     defaultValues: {
       id: undefined,
       name: '',
-      username: '',
       email: '',
       role: '',
       district: [],
       classId: '',
       password: '',
       confirmPassword: '',
-      isCommunityLogin: false,
       isGmailLogin: false,
       status: true,
     },
@@ -149,11 +145,17 @@ export function UserManagementClient({
   });
 
   const watchRole = userForm.watch('role');
-  const watchUsername = userForm.watch('username');
   const watchEmail = userForm.watch('email');
-  const isCommunityLogin = userForm.watch('isCommunityLogin');
   const isGmailLogin = userForm.watch('isGmailLogin');
   const isEditing = !!userForm.watch('id');
+
+  React.useEffect(() => {
+    if (watchEmail && watchEmail.endsWith('@gmail.com')) {
+        userForm.setValue('isGmailLogin', true);
+    } else {
+        userForm.setValue('isGmailLogin', false);
+    }
+  }, [watchEmail, userForm]);
 
   const handleEdit = (user: User) => {
     userForm.reset({
@@ -161,8 +163,7 @@ export function UserManagementClient({
       password: '',
       confirmPassword: '',
       status: user.status === 'active',
-      isCommunityLogin: false,
-      isGmailLogin: false,
+      isGmailLogin: user.email?.endsWith('@gmail.com') || false,
     });
     setIsModalOpen(true);
   };
@@ -171,14 +172,12 @@ export function UserManagementClient({
     userForm.reset({
       id: undefined,
       name: '',
-      username: '',
       email: '',
       role: '',
       district: [],
       classId: '',
       password: '',
       confirmPassword: '',
-      isCommunityLogin: false,
       isGmailLogin: false,
       status: true,
     });
@@ -206,7 +205,7 @@ export function UserManagementClient({
     setIsSubmitting(true);
     const isEditing = !!values.id;
 
-    if (!isEditing && !values.isCommunityLogin && !values.isGmailLogin && (!values.password || values.password.length < 8)) {
+    if (!isEditing && !values.isGmailLogin && (!values.password || values.password.length < 8)) {
         userForm.setError("password", { message: "A senha é obrigatória (mínimo 8 caracteres)."});
         setIsSubmitting(false);
         return;
@@ -215,8 +214,8 @@ export function UserManagementClient({
     try {
         const userData: Omit<User, 'id'> = {
             name: values.name,
-            username: values.username,
-            email: values.email || undefined,
+            username: values.email, // Usar e-mail como username
+            email: values.email,
             role: values.role,
             district: values.role === 'Super-Administrador' ? [] : values.district,
             status: values.status ? 'active' : 'inactive',
@@ -266,13 +265,12 @@ export function UserManagementClient({
       return districtMatch && roleMatch;
     }
     
-    // Filtro para outros cargos como Diretor, Secretário, etc.
     if (user.role !== 'Super-Administrador') {
       const allowedRoles = ['Professor', 'Aluno'];
       return districtMatch && roleMatch && allowedRoles.includes(user.role);
     }
 
-    return false; // Esconde Super-Admin de outros cargos
+    return false;
   });
   
   const getDistrictName = (districtId: string) => availableDistricts.find(d => d.id === districtId)?.name || districtId;
@@ -287,7 +285,6 @@ export function UserManagementClient({
 
   const canDelete = userRole === 'Super-Administrador';
   const canOnlyResetPassword = userRole === 'Diretora Social' || userRole === 'Diretor';
-  // Apenas o Super-Admin pode criar e editar
   const canCreateOrEdit = userRole === 'Super-Administrador';
 
   return (
@@ -435,9 +432,9 @@ export function UserManagementClient({
                         name="email"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>E-mail</FormLabel>
+                            <FormLabel>E-mail (será o nome de usuário)</FormLabel>
                             <FormControl>
-                                <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} disabled={isGmailLogin} />
+                                <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -452,78 +449,41 @@ export function UserManagementClient({
                         <div className="space-y-2">
                             <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
                             <div className="space-y-4 rounded-md border p-4">
-                                <FormField
+                               {isGmailLogin ? (
+                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md flex items-center justify-center gap-2">
+                                        <svg className="h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 21.5 173.5 58.2L376.6 128H298c-37.3 0-68.9 28.4-74.8 65.8-17-23.4-44.5-38.2-76.2-38.2-58.5 0-106.3 47.7-106.3 106.3s47.7 106.3 106.3 106.3c30.1 0 56.6-12.6 76.2-32.9 2.5 5.2 5.3 10.2 8.3 15.2-1.6 22.8-2.5 45.7-2.5 69.1 0 2.2 0 4.3.1 6.4 5.9-1.3 11.9-2.3 18-2.3 12.3 0 24.1 1.7 35.4 4.8-10.4-24.8-16.5-52.2-16.5-81.2 0-54.5 22.1-104.2 58.1-139.7 15.1-14.6 33.1-26.3 53.1-34.9v-2.3c0-26.6-10.7-50.8-28.2-68.2z"></path></svg>
+                                        Login com Google ativado.
+                                    </div>
+                               ) : (
+                                <>
+                                 <FormField
                                     control={userForm.control}
-                                    name="username"
+                                    name="password"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Usuário</FormLabel>
+                                            <FormLabel>Senha</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="joao.silva" {...field} disabled={isCommunityLogin} />
+                                                <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
-
-                                {!isEditing && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && !isGmailLogin && (
-                                     <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isCommunityLogin', true)}>
-                                        <AtSign className="mr-2 h-4 w-4" />
-                                        Continuar com @Community
-                                     </Button>
-                                )}
-
-                                {!isEditing && watchEmail && watchEmail.endsWith('@gmail.com') && !isCommunityLogin && !isGmailLogin && (
-                                     <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isGmailLogin', true)}>
-                                        <AtSign className="mr-2 h-4 w-4" />
-                                        Continuar com @Gmail
-                                     </Button>
-                                )}
-                                
-                                <div className={cn("space-y-4", (isCommunityLogin || isGmailLogin) && "opacity-50")}>
-                                     <FormField
-                                        control={userForm.control}
-                                        name="password"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Senha</FormLabel>
-                                                <FormControl>
-                                                    <Input type="password" placeholder="Mínimo 8 caracteres" {...field} disabled={isCommunityLogin || isGmailLogin} />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        control={userForm.control}
-                                        name="confirmPassword"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Confirmar Senha</FormLabel>
-                                                <FormControl>
-                                                    <Input type="password" placeholder="Repita a senha" {...field} disabled={isCommunityLogin || isGmailLogin} />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                                {isCommunityLogin && (
-                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md">
-                                        Login com @Community ativado. Não é necessário definir uma senha.
-                                        <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => userForm.setValue('isCommunityLogin', false)}>
-                                            Cancelar
-                                        </Button>
-                                    </div>
-                                )}
-                                 {isGmailLogin && (
-                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md">
-                                        Login com @Gmail ativado. Não é necessário definir uma senha.
-                                        <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => userForm.setValue('isGmailLogin', false)}>
-                                            Cancelar
-                                        </Button>
-                                    </div>
-                                )}
+                                <FormField
+                                    control={userForm.control}
+                                    name="confirmPassword"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Confirmar Senha</FormLabel>
+                                            <FormControl>
+                                                <Input type="password" placeholder="Repita a senha" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                               </>
+                               )}
                             </div>
                         </div>
                     </>
