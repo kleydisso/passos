@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Loader2, AtSign } from 'lucide-react';
-import { login, getUserByUsername } from '@/services/auth';
+import { login, getUserByUsername, signInWithGoogle } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardLink } from '@/lib/utils';
 import { Separator } from '../ui/separator';
@@ -124,9 +124,32 @@ export function LoginForm() {
     router.push(`/login/confirm?username=${username}`);
   };
 
-  const handleGmailLogin = () => {
-    // Aqui viria a lógica para o popup de login do Google
-    toast({ title: "Login com Google", description: "Funcionalidade em desenvolvimento."})
+  const handleGmailLogin = async () => {
+    setIsLoading(true);
+    try {
+        const result = await signInWithGoogle();
+        if (result.success && result.role) {
+            if (typeof window !== 'undefined') {
+                localStorage.setItem('userId', result.userId || '');
+            }
+            const dashboardLink = getDashboardLink(result.role.toLowerCase().replace(' ', '-'));
+            router.push(dashboardLink);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Falha no Login com Google',
+                description: result.error || 'Não foi possível autenticar com o Google.',
+            });
+        }
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro Inesperado',
+            description: 'Ocorreu um erro durante o login com o Google.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   const showPassword = loginType === LoginType.NONE;
@@ -173,8 +196,12 @@ export function LoginForm() {
                         </Button>
                     )}
                     {loginType === LoginType.GMAIL && (
-                        <Button onClick={handleGmailLogin} type="button" variant="outline" className="w-full">
-                            <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 21.5 173.5 58.2L376.6 128H298c-37.3 0-68.9 28.4-74.8 65.8-17-23.4-44.5-38.2-76.2-38.2-58.5 0-106.3 47.7-106.3 106.3s47.7 106.3 106.3 106.3c30.1 0 56.6-12.6 76.2-32.9 2.5 5.2 5.3 10.2 8.3 15.2-1.6 22.8-2.5 45.7-2.5 69.1 0 2.2 0 4.3.1 6.4 5.9-1.3 11.9-2.3 18-2.3 12.3 0 24.1 1.7 35.4 4.8-10.4-24.8-16.5-52.2-16.5-81.2 0-54.5 22.1-104.2 58.1-139.7 15.1-14.6 33.1-26.3 53.1-34.9v-2.3c0-26.6-10.7-50.8-28.2-68.2z"></path></svg>
+                        <Button onClick={handleGmailLogin} type="button" variant="outline" className="w-full" disabled={isLoading}>
+                            {isLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 21.5 173.5 58.2L376.6 128H298c-37.3 0-68.9 28.4-74.8 65.8-17-23.4-44.5-38.2-76.2-38.2-58.5 0-106.3 47.7-106.3 106.3s47.7 106.3 106.3 106.3c30.1 0 56.6-12.6 76.2-32.9 2.5 5.2 5.3 10.2 8.3 15.2-1.6 22.8-2.5 45.7-2.5 69.1 0 2.2 0 4.3.1 6.4 5.9-1.3 11.9-2.3 18-2.3 12.3 0 24.1 1.7 35.4 4.8-10.4-24.8-16.5-52.2-16.5-81.2 0-54.5 22.1-104.2 58.1-139.7 15.1-14.6 33.1-26.3 53.1-34.9v-2.3c0-26.6-10.7-50.8-28.2-68.2z"></path></svg>
+                            )}
                             Continuar com @Gmail
                         </Button>
                     )}
