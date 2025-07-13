@@ -35,10 +35,13 @@ import { MoreVertical, Pencil, PlusCircle, Trash2, Loader2 } from 'lucide-react'
 import type { District, Teacher, Class } from '@/types';
 import { addClass, deleteClass, updateClass } from '@/services/classes';
 
+type CurrentUserRole = 'Super-Administrador' | 'Secretário';
+
 interface ClassManagementClientProps {
   initialClasses: Class[];
   districts: District[];
   teachers: Teacher[];
+  userRole?: CurrentUserRole;
 }
 
 const classFormSchema = z.object({
@@ -50,7 +53,12 @@ const classFormSchema = z.object({
 
 type ClassFormValues = z.infer<typeof classFormSchema>;
 
-export function ClassManagementClient({ initialClasses, districts, teachers }: ClassManagementClientProps) {
+export function ClassManagementClient({ 
+    initialClasses, 
+    districts, 
+    teachers,
+    userRole = 'Super-Administrador' 
+}: ClassManagementClientProps) {
   const [classes, setClasses] = React.useState<Class[]>(initialClasses);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [classToDelete, setClassToDelete] = React.useState<string | null>(null);
@@ -131,6 +139,8 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
     }
   }
 
+  const canDelete = userRole === 'Super-Administrador';
+
   return (
     <>
       <Card>
@@ -179,10 +189,12 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
                           <Pencil className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setClassToDelete(cls.id)} className="text-red-500 focus:text-red-500">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Excluir
-                        </DropdownMenuItem>
+                        {canDelete && (
+                            <DropdownMenuItem onClick={() => setClassToDelete(cls.id)} className="text-red-500 focus:text-red-500">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Excluir
+                            </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

@@ -25,7 +25,7 @@ const secretaryCards = [
         title: "Gerenciar Turmas",
         description: "Criar e organizar as turmas de cada distrito.",
         icon: School2,
-        link: "/admin/classes",
+        link: "/secretary/classes",
         action: "Ver Turmas"
     },
     {
