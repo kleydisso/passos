@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye, UserCog } from 'lucide-react';
+import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye, UserCog, Briefcase } from 'lucide-react';
 import * as React from 'react';
 import { getUserById } from '@/services/users';
 
@@ -52,9 +52,17 @@ const socialDirectorLinks = [
 const secretaryLinks = [
     { href: '/secretary', label: 'Painel', icon: LayoutDashboard },
     { href: '/secretary/users', label: 'Usuários', icon: Users },
-    { href: '/admin/classes', label: 'Turmas', icon: School2 },
+    { href: '/secretary/classes', label: 'Turmas', icon: School2 },
     { href: '/secretary/analytics', label: 'Desempenho', icon: BarChart },
     { href: '/grades', label: 'Ver Notas', icon: Eye },
+];
+
+const directorLinks = [
+    { href: '/director', label: 'Painel', icon: LayoutDashboard },
+    { href: '/admin/users', label: 'Professores', icon: UserCog },
+    { href: '/admin/classes', label: 'Turmas', icon: School2 },
+    { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
+    { href: '/admin/analytics', label: 'Desempenho', icon: BarChart },
 ];
 
 
@@ -64,6 +72,7 @@ const roleIcons: { [key: string]: React.ElementType } = {
     admin: Shield,
     'social-director': HeartHandshake,
     secretary: UserCog,
+    director: Briefcase,
 };
 
 const roleNames: { [key:string]: string } = {
@@ -72,6 +81,7 @@ const roleNames: { [key:string]: string } = {
     admin: 'Super-Admin',
     'social-director': 'Dir. Social',
     secretary: 'Secretário',
+    director: 'Diretor',
 };
 
 
@@ -87,9 +97,11 @@ export function DashboardSidebar() {
             if (user) {
                 switch(user.role) {
                     case 'Super-Administrador':
+                        setRole('admin');
+                        break;
                     case 'Diretor':
                     case 'Coordenador':
-                        setRole('admin');
+                        setRole('director');
                         break;
                     case 'Secretário':
                         setRole('secretary');
@@ -131,6 +143,9 @@ export function DashboardSidebar() {
         break;
     case 'secretary':
         links = secretaryLinks;
+        break;
+    case 'director':
+        links = directorLinks;
         break;
     default:
         links = studentLinks;
