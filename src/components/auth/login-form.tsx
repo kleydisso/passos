@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -49,7 +50,9 @@ export function LoginForm() {
         if (result.success && result.role) {
              switch (result.role) {
                 case 'Super-Administrador':
-                case 'Secretário': // Secretário pode ter acesso de admin
+                    router.push('/admin');
+                    break;
+                case 'Secretário':
                 case 'Diretor':
                 case 'Coordenador':
                 case 'Editor':
