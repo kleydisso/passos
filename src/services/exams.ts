@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase/config';
@@ -63,6 +64,12 @@ export async function addExam(exam: Omit<Exam, 'id' | 'status'>): Promise<Exam> 
 export async function updateExam(id: string, exam: Partial<Exam>): Promise<void> {
   const examDoc = doc(db, 'exams', id);
   await updateDoc(examDoc, exam);
+}
+
+export async function launchExam(id: string): Promise<void> {
+    const examDoc = doc(db, 'exams', id);
+    // A lógica de `getStatusInfo` se baseia nas datas se o status não for 'notLaunched'
+    await updateDoc(examDoc, { status: 'available' }); 
 }
 
 export async function deleteExam(id: string): Promise<void> {
