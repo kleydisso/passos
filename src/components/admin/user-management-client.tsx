@@ -58,6 +58,7 @@ const userFormSchema = z.object({
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.array(z.string()),
   classId: z.string().optional(),
+  isGoogleLogin: z.boolean().default(false),
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
   status: z.boolean().default(true),
@@ -65,11 +66,11 @@ const userFormSchema = z.object({
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    // If it's a gmail user, password is not required.
-    if (data.email?.endsWith('@gmail.com')) return true;
+    // If it's a google user, password is not required.
+    if (data.isGoogleLogin) return true;
     // If editing, password is not required
     if (data.id) return true;
-    // If creating a new non-gmail user, password is required
+    // If creating a new non-google user, password is required
     if (!data.password || data.password.length < 8) {
         return false;
     }
@@ -136,6 +137,7 @@ export function UserManagementClient({
       role: '',
       district: [],
       classId: '',
+      isGoogleLogin: false,
       password: '',
       confirmPassword: '',
       status: true,
@@ -148,13 +150,21 @@ export function UserManagementClient({
   });
 
   const watchRole = userForm.watch('role');
+  const watchIsGoogleLogin = userForm.watch('isGoogleLogin');
   const watchEmail = userForm.watch('email');
-  const isGmailLogin = watchEmail?.endsWith('@gmail.com');
   const isEditing = !!userForm.watch('id');
+  
+  React.useEffect(() => {
+    if (watchIsGoogleLogin) {
+        userForm.setValue('username', watchEmail);
+    }
+  }, [watchIsGoogleLogin, watchEmail, userForm]);
+
 
   const handleEdit = (user: User) => {
     userForm.reset({
       ...user,
+      isGoogleLogin: user.email?.endsWith('@gmail.com'),
       password: '',
       confirmPassword: '',
       status: user.status === 'active',
@@ -171,6 +181,7 @@ export function UserManagementClient({
       role: '',
       district: [],
       classId: '',
+      isGoogleLogin: false,
       password: '',
       confirmPassword: '',
       status: true,
@@ -198,8 +209,12 @@ export function UserManagementClient({
   async function onUserSubmit(values: UserFormValues) {
     setIsSubmitting(true);
     
-    // Server-side validation check
-    const validationResult = userFormSchema.safeParse(values);
+    const finalValues = { ...values };
+    if (finalValues.isGoogleLogin) {
+        finalValues.username = finalValues.email;
+    }
+    
+    const validationResult = userFormSchema.safeParse(finalValues);
     if (!validationResult.success) {
         console.error(validationResult.error);
         setIsSubmitting(false);
@@ -208,25 +223,25 @@ export function UserManagementClient({
 
     try {
         const userData: Omit<User, 'id'> = {
-            name: values.name,
-            username: values.username,
-            email: values.email,
-            role: values.role,
-            district: values.role === 'Super-Administrador' ? [] : values.district,
-            status: values.status ? 'active' : 'inactive',
-            classId: values.role === 'Aluno' ? values.classId : undefined
+            name: finalValues.name,
+            username: finalValues.username,
+            email: finalValues.email,
+            role: finalValues.role,
+            district: finalValues.role === 'Super-Administrador' ? [] : finalValues.district,
+            status: finalValues.status ? 'active' : 'inactive',
+            classId: finalValues.role === 'Aluno' ? finalValues.classId : undefined
         };
 
-        const password = values.password;
+        const password = finalValues.isGoogleLogin ? undefined : finalValues.password;
 
         if (isEditing) {
-            await updateUser(values.id!, userData);
-            setUsers(prev => prev.map(u => (u.id === values.id ? {id: values.id!, ...userData} : u)));
-            toast({ title: 'Usuário Atualizado!', description: `Os dados de "${values.name}" foram atualizados.` });
+            await updateUser(finalValues.id!, userData);
+            setUsers(prev => prev.map(u => (u.id === finalValues.id ? {id: finalValues.id!, ...userData} : u)));
+            toast({ title: 'Usuário Atualizado!', description: `Os dados de "${finalValues.name}" foram atualizados.` });
         } else {
             const newUser = await addUser(userData, password);
             setUsers(prev => [...prev, newUser]);
-            toast({ title: 'Usuário Criado!', description: `O usuário "${values.name}" foi adicionado.` });
+            toast({ title: 'Usuário Criado!', description: `O usuário "${finalValues.name}" foi adicionado.` });
         }
         setIsModalOpen(false);
     } catch (error) {
@@ -427,78 +442,92 @@ export function UserManagementClient({
                     />
                      <FormField
                         control={userForm.control}
-                        name="username"
+                        name="email"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Usuário</FormLabel>
+                            <FormLabel>E-mail</FormLabel>
                             <FormControl>
-                                <Input placeholder="Ex: joao.silva" {...field} />
+                                <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
                         )}
                         />
                  </div>
-                 <FormField
-                    control={userForm.control}
-                    name="email"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>E-mail</FormLabel>
-                        <FormControl>
-                            <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                 />
                </div>
                 
-                {!isEditing && (
-                    <>
-                        <Separator />
-                        <div className="space-y-2">
-                            <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
-                            <div className="space-y-4 rounded-md border p-4">
-                               {isGmailLogin ? (
-                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md flex items-center justify-center gap-2">
-                                        <svg className="h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 21.5 173.5 58.2L376.6 128H298c-37.3 0-68.9 28.4-74.8 65.8-17-23.4-44.5-38.2-76.2-38.2-58.5 0-106.3 47.7-106.3 106.3s47.7 106.3 106.3 106.3c30.1 0 56.6-12.6 76.2-32.9 2.5 5.2 5.3 10.2 8.3 15.2-1.6 22.8-2.5 45.7-2.5 69.1 0 2.2 0 4.3.1 6.4 5.9-1.3 11.9-2.3 18-2.3 12.3 0 24.1 1.7 35.4 4.8-10.4-24.8-16.5-52.2-16.5-81.2 0-54.5 22.1-104.2 58.1-139.7 15.1-14.6 33.1-26.3 53.1-34.9v-2.3c0-26.6-10.7-50.8-28.2-68.2z"></path></svg>
-                                        Este usuário fará login com o Google.
+                <Separator />
+                <div className="space-y-4">
+                    <h4 className="text-sm font-medium">Credenciais de Acesso</h4>
+
+                    {!isEditing && (
+                        <FormField
+                            control={userForm.control}
+                            name="isGoogleLogin"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                    <div className="space-y-0.5">
+                                        <FormLabel>Login com Google</FormLabel>
+                                        <FormDescription>
+                                            Se ativado, o usuário fará login com sua conta Google.
+                                        </FormDescription>
                                     </div>
-                               ) : (
-                                <>
-                                 <FormField
-                                    control={userForm.control}
-                                    name="password"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Senha</FormLabel>
-                                            <FormControl>
-                                                <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={userForm.control}
-                                    name="confirmPassword"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Confirmar Senha</FormLabel>
-                                            <FormControl>
-                                                <Input type="password" placeholder="Repita a senha" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                               </>
-                               )}
-                            </div>
-                        </div>
-                    </>
-                )}
+                                    <FormControl>
+                                        <Switch
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                    )}
+                    
+                    <FormField
+                        control={userForm.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Usuário</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Ex: joao.silva" {...field} disabled={watchIsGoogleLogin} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    {!watchIsGoogleLogin && !isEditing && (
+                         <div className="grid grid-cols-2 gap-4">
+                             <FormField
+                                control={userForm.control}
+                                name="password"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Senha</FormLabel>
+                                        <FormControl>
+                                            <Input type="password" placeholder="Mínimo 8 caracteres" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={userForm.control}
+                                name="confirmPassword"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Confirmar Senha</FormLabel>
+                                        <FormControl>
+                                            <Input type="password" placeholder="Repita a senha" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                           </div>
+                    )}
+                </div>
 
 
               <Separator />
@@ -727,3 +756,4 @@ export function UserManagementClient({
     </>
   );
 }
+
