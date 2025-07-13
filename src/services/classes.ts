@@ -2,20 +2,28 @@
 
 import { db } from '@/lib/firebase/config';
 import type { Class } from '@/types';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, query, where, getCountFromServer } from 'firebase/firestore';
 
 const classesCollection = collection(db, 'classes');
+const usersCollection = collection(db, 'users');
+
+async function getStudentCount(classId: string): Promise<number> {
+    const q = query(usersCollection, where('classId', '==', classId), where('role', '==', 'Aluno'));
+    const snapshot = await getCountFromServer(q);
+    return snapshot.data().count;
+}
 
 export async function getClasses(): Promise<Class[]> {
   const snapshot = await getDocs(classesCollection);
   const classes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Class));
   
-  // Opcional: Adicionar contagem de alunos
-  for (const cls of classes) {
-      const students = await getStudentsByClass(cls.id);
-      cls.studentCount = students.length;
-  }
-  return classes;
+  // Anexar contagem de alunos a cada turma
+  const classesWithStudentCount = await Promise.all(classes.map(async (cls) => {
+      const studentCount = await getStudentCount(cls.id);
+      return { ...cls, studentCount };
+  }));
+
+  return classesWithStudentCount;
 }
 
 
@@ -39,13 +47,4 @@ export async function updateClass(id: string, cls: Partial<Class>): Promise<void
 export async function deleteClass(id: string): Promise<void> {
   const classDoc = doc(db, 'classes', id);
   await deleteDoc(classDoc);
-}
-
-// Dependência de users.ts
-import { getDocs as getUsersDocs, query as userQuery, where as userWhere, collection as userCollection } from 'firebase/firestore';
-
-async function getStudentsByClass(classId: string) {
-    const q = userQuery(userCollection(db, 'users'), where('classId', '==', classId), where('role', '==', 'Aluno'));
-    const snapshot = await getUsersDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 }
