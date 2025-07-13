@@ -20,14 +20,17 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
+import { login } from '@/services/auth';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   username: z.string().min(2, { message: 'O nome de usuário é obrigatório.' }),
-  password: z.string().min(6, { message: 'A senha deve ter pelo menos 6 caracteres.' }),
+  password: z.string().min(1, { message: 'A senha é obrigatória.' }), // Simplificado para login de simulação
 });
 
 export function LoginForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -38,24 +41,49 @@ export function LoginForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simula uma chamada de API
-    setTimeout(() => {
-      setIsLoading(false);
-      const usernameLower = values.username.toLowerCase();
-      // Em uma aplicação real, você faria a autenticação aqui.
-      // Redireciona com base no nome de usuário, ignorando maiúsculas/minúsculas.
-      if (usernameLower === 'kayamsilva' || usernameLower === 'admin') {
-        router.push('/admin');
-      } else if (usernameLower === 'diretora.social') {
-        router.push('/social-director');
-      } else if (usernameLower === 'professor') {
-        router.push('/teacher');
-      } else {
-        router.push('/student');
-      }
-    }, 1500);
+    try {
+        const result = await login(values.username, values.password);
+
+        if (result.success && result.role) {
+             switch (result.role) {
+                case 'Super-Administrador':
+                case 'Secretário': // Secretário pode ter acesso de admin
+                case 'Diretor':
+                case 'Coordenador':
+                case 'Editor':
+                    router.push('/admin');
+                    break;
+                case 'Diretora Social':
+                    router.push('/social-director');
+                    break;
+                case 'Professor':
+                    router.push('/teacher');
+                    break;
+                case 'Aluno':
+                    router.push('/student');
+                    break;
+                default:
+                    // Fallback para painel de aluno
+                    router.push('/student');
+            }
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Falha no Login',
+                description: result.error || 'Usuário ou senha inválidos.',
+            });
+        }
+    } catch (error) {
+         toast({
+            variant: 'destructive',
+            title: 'Erro no Servidor',
+            description: 'Não foi possível conectar. Tente novamente mais tarde.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (

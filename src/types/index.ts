@@ -92,3 +92,11 @@ export type ChatMessage = {
   avatar: string;
   timestamp: any; // Firestore Timestamp
 };
+
+export type AuthResponse = {
+  success: boolean;
+  role?: string;
+  userId?: string;
+  name?: string;
+  error?: string;
+}
