@@ -3,38 +3,22 @@
 
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { BarChart as BarChartIcon, ArrowLeft, Users, School, PieChart as PieChartIcon } from "lucide-react";
+import { BarChart as BarChartIcon, ArrowLeft, Users, School, PieChart as PieChartIcon, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts';
 import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
-
-// --- DADOS DE SIMULAÇÃO ---
-const districtData: Record<string, { name: string, classes?: {id: string, name: string}[] }> = {};
-
-const performanceData: Record<string, any> = {};
+import type { District, Class } from '@/types';
+import { getDistricts, getClassesByDistrict } from '@/services/classes';
+import { getPerformanceData } from '@/services/grades';
 
 const chartConfig: ChartConfig = {
-  value: {
-    label: "Alunos",
-  },
-  'Desempenho Baixo': {
-    label: 'Desempenho Baixo',
-    color: 'hsl(var(--destructive))',
-  },
-  'Recuperação': {
-    label: 'Recuperação',
-    color: 'hsl(var(--chart-4))',
-  },
-  'Regular': {
-    label: 'Regular',
-    color: 'hsl(var(--chart-2))',
-  },
-  'Bom': {
-    label: 'Bom',
-    color: 'hsl(var(--primary))',
-  },
+  value: { label: "Alunos" },
+  'Desempenho Baixo': { label: 'Desempenho Baixo', color: 'hsl(var(--destructive))' },
+  'Recuperação': { label: 'Recuperação', color: 'hsl(var(--chart-4))' },
+  'Regular': { label: 'Regular', color: 'hsl(var(--chart-2))' },
+  'Bom': { label: 'Bom', color: 'hsl(var(--primary))' },
 }
 
 const CustomLegend = () => {
@@ -45,25 +29,62 @@ const CustomLegend = () => {
 
 
 export default function AnalyticsPage() {
+  const [districts, setDistricts] = React.useState<District[]>([]);
+  const [classes, setClasses] = React.useState<Class[]>([]);
+  const [performanceData, setPerformanceData] = React.useState<any[]>([]);
+  
   const [selectedDistrict, setSelectedDistrict] = React.useState('geral');
   const [selectedClass, setSelectedClass] = React.useState('all-classes');
 
-  const handleDistrictChange = (districtId: string) => {
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isChartLoading, setIsChartLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    async function fetchData() {
+      // TODO: Substituir por chamada real a `getDistricts()`
+      const fetchedDistricts: District[] = (await (await fetch('/api/districts')).json()).districts;
+      const fetchedData = await getPerformanceData('geral');
+      setDistricts(fetchedDistricts);
+      setPerformanceData(fetchedData);
+      setIsLoading(false);
+    }
+    // fetchData();
+    // Temporariamente desativado para evitar chamadas de API inexistentes
+    setIsLoading(false);
+  }, []);
+  
+  const handleDistrictChange = async (districtId: string) => {
     setSelectedDistrict(districtId);
     setSelectedClass('all-classes');
+    setIsChartLoading(true);
+    if (districtId === 'geral') {
+        setClasses([]);
+        const data = await getPerformanceData('geral');
+        setPerformanceData(data);
+    } else {
+        // TODO: Substituir por chamada real
+        const fetchedClasses: Class[] = (await (await fetch(`/api/districts/${districtId}/classes`)).json()).classes;
+        setClasses(fetchedClasses);
+        const data = await getPerformanceData(districtId);
+        setPerformanceData(data);
+    }
+    setIsChartLoading(false);
   }
 
-  const handleClassChange = (classId: string) => {
-    setSelectedClass(classId === 'all-classes' ? 'all-classes' : classId);
+  const handleClassChange = async (classId: string) => {
+    setSelectedClass(classId);
+    setIsChartLoading(true);
+    const key = classId === 'all-classes' ? selectedDistrict : classId;
+    const data = await getPerformanceData(key);
+    setPerformanceData(data);
+    setIsChartLoading(false);
   };
   
-  const currentKey = selectedClass === 'all-classes' ? selectedDistrict : selectedClass;
-  const currentData = performanceData[currentKey] || [];
   const currentTitle = selectedClass !== 'all-classes' 
-    ? districtData[selectedDistrict as keyof typeof districtData]?.classes?.find(c => c.id === selectedClass)?.name || 'Turma'
-    : districtData[selectedDistrict as keyof typeof districtData]?.name || 'Visão Geral';
+    ? classes.find(c => c.id === selectedClass)?.name || 'Turma'
+    : districts.find(d => d.id === selectedDistrict)?.name || 'Visão Geral';
 
-  const hasData = currentData.length > 0;
+  const hasData = performanceData.length > 0;
 
   return (
     <div className="space-y-6">
@@ -87,6 +108,7 @@ export default function AnalyticsPage() {
             <CardDescription>Selecione um distrito ou turma para analisar os dados específicos. A visão geral mostra todos os dados da plataforma.</CardDescription>
         </CardHeader>
         <CardContent>
+            {isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin"/> : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
                     <SelectTrigger>
@@ -94,8 +116,8 @@ export default function AnalyticsPage() {
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="geral">Visão Geral da Plataforma</SelectItem>
-                        {Object.entries(districtData).map(([id, data]) => (
-                            <SelectItem key={id} value={id}>{(data as any).name}</SelectItem>
+                        {districts.map((data) => (
+                            <SelectItem key={data.id} value={data.id}>{data.name}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>
@@ -105,12 +127,13 @@ export default function AnalyticsPage() {
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all-classes">Todas as turmas</SelectItem>
-                        {selectedDistrict !== 'geral' && districtData[selectedDistrict as keyof typeof districtData]?.classes?.map((cls: any) => (
+                        {classes.map((cls: any) => (
                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>
             </div>
+            )}
         </CardContent>
       </Card>
       
@@ -123,9 +146,9 @@ export default function AnalyticsPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                {hasData ? (
+                {isChartLoading ? <div className="flex h-[250px] w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary"/></div> : hasData ? (
                     <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                        <BarChart accessibilityLayer data={currentData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                        <BarChart accessibilityLayer data={performanceData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
                             <CartesianGrid vertical={false} />
                             <XAxis
                                 dataKey="name"
@@ -137,7 +160,7 @@ export default function AnalyticsPage() {
                             <YAxis />
                             <Tooltip content={<ChartTooltipContent />} />
                             <Bar dataKey="value" radius={4}>
-                                {currentData.map((entry: any, index: number) => (
+                                {performanceData.map((entry: any, index: number) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} />
                                 ))}
                             </Bar>
@@ -158,13 +181,13 @@ export default function AnalyticsPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                 {hasData ? (
+                 {isChartLoading ? <div className="flex h-[250px] w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary"/></div> : hasData ? (
                     <ChartContainer config={chartConfig} className="h-[250px] w-full">
                         <PieChart>
                             <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                             <Legend content={<CustomLegend />}/>
                             <Pie
-                                data={currentData}
+                                data={performanceData}
                                 dataKey="value"
                                 nameKey="name"
                                 cx="50%"
@@ -173,7 +196,7 @@ export default function AnalyticsPage() {
                                 labelLine={false}
                                 label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                             >
-                                {currentData.map((entry: any, index: number) => (
+                                {performanceData.map((entry: any, index: number) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} className="stroke-background hover:opacity-80" />
                                 ))}
                             </Pie>

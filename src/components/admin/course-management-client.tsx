@@ -1,21 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MoreVertical, Pencil, Trash2, Tag, List, X } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, Tag, List, X, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { v4 as uuidv4 } from 'uuid';
 import {
   Dialog,
   DialogContent,
@@ -34,22 +33,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import type { Course, Category } from '@/types';
+import { addCategory, addCourse, deleteCategory, deleteCourse, updateCourse } from '@/services/courses';
 
-type Course = {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  teacher: string;
-  students: number;
-  status: 'active' | 'draft';
-};
 
 interface CourseManagementClientProps {
   initialCourses: Course[];
-  initialCategories: string[];
+  initialCategories: Category[];
 }
 
 const courseFormSchema = z.object({
@@ -66,9 +57,10 @@ const categoryFormSchema = z.object({
 
 export function CourseManagementClient({ initialCourses, initialCategories }: CourseManagementClientProps) {
   const [courses, setCourses] = React.useState<Course[]>(initialCourses);
-  const [categories, setCategories] = React.useState<string[]>(initialCategories);
+  const [categories, setCategories] = React.useState<Category[]>(initialCategories);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [courseToDelete, setCourseToDelete] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const { toast } = useToast();
 
@@ -85,9 +77,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
 
   const categoryForm = useForm<z.infer<typeof categoryFormSchema>>({
     resolver: zodResolver(categoryFormSchema),
-    defaultValues: {
-      name: ''
-    }
+    defaultValues: { name: '' }
   });
 
   const handleEdit = (course: Course) => {
@@ -96,40 +86,39 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
   };
 
   const handleAddNew = () => {
-    courseForm.reset({
-      id: undefined,
-      title: '',
-      description: '',
-      category: '',
-      teacher: '',
-    });
+    courseForm.reset({ id: undefined, title: '', description: '', category: '', teacher: '' });
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setCourses(prev => prev.filter(c => c.id !== id));
-    toast({
-      title: 'Curso Excluído!',
-      description: 'O curso foi removido da plataforma.',
-    });
-    setCourseToDelete(null);
+  const handleDelete = async (id: string) => {
+    try {
+        await deleteCourse(id);
+        setCourses(prev => prev.filter(c => c.id !== id));
+        toast({ title: 'Curso Excluído!', description: 'O curso foi removido da plataforma.' });
+    } catch(e) {
+        toast({ title: 'Erro!', description: 'Não foi possível remover o curso.', variant: 'destructive' });
+    } finally {
+        setCourseToDelete(null);
+    }
   }
   
-  const handleAddCategory = (values: z.infer<typeof categoryFormSchema>) => {
-    if (categories.some(cat => cat.toLowerCase() === values.name.toLowerCase())) {
+  const handleAddCategory = async (values: z.infer<typeof categoryFormSchema>) => {
+    if (categories.some(cat => cat.name.toLowerCase() === values.name.toLowerCase())) {
         categoryForm.setError('name', { message: 'Esta categoria já existe.' });
         return;
     }
-    setCategories(prev => [...prev, values.name]);
-    toast({
-        title: 'Categoria Adicionada!',
-        description: `A categoria "${values.name}" foi criada.`
-    });
-    categoryForm.reset();
+    try {
+        const newCategory = await addCategory({ name: values.name });
+        setCategories(prev => [...prev, newCategory]);
+        toast({ title: 'Categoria Adicionada!', description: `A categoria "${values.name}" foi criada.` });
+        categoryForm.reset();
+    } catch (e) {
+         toast({ title: 'Erro!', description: 'Não foi possível adicionar a categoria.', variant: 'destructive' });
+    }
   }
   
-  const handleDeleteCategory = (categoryName: string) => {
-    if (courses.some(c => c.category === categoryName)) {
+  const handleDeleteCategory = async (category: Category) => {
+    if (courses.some(c => c.category === category.name)) {
         toast({
             variant: 'destructive',
             title: 'Erro ao Excluir',
@@ -137,39 +126,37 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
         });
         return;
     }
-    setCategories(prev => prev.filter(cat => cat !== categoryName));
-     toast({
-        title: 'Categoria Excluída!',
-        description: `A categoria "${categoryName}" foi removida.`
-    });
+    try {
+        await deleteCategory(category.id);
+        setCategories(prev => prev.filter(cat => cat.id !== category.id));
+        toast({ title: 'Categoria Excluída!', description: `A categoria "${category.name}" foi removida.` });
+    } catch(e) {
+        toast({ title: 'Erro!', description: 'Não foi possível remover a categoria.', variant: 'destructive' });
+    }
   }
 
-
-  function onCourseSubmit(values: z.infer<typeof courseFormSchema>) {
+  async function onCourseSubmit(values: z.infer<typeof courseFormSchema>) {
+    setIsSubmitting(true);
     const isEditing = !!values.id;
 
-    if (isEditing) {
-      setCourses(prev => prev.map(c => c.id === values.id ? { ...c, ...values } : c));
-      toast({
-        title: 'Curso Atualizado!',
-        description: `O curso "${values.title}" foi atualizado com sucesso.`,
-      });
-    } else {
-      const newCourse: Course = {
-        ...values,
-        id: uuidv4(),
-        students: 0,
-        status: 'draft',
-      };
-      setCourses(prev => [...prev, newCourse]);
-      toast({
-        title: 'Curso Criado!',
-        description: `O curso "${values.title}" foi criado como rascunho.`,
-      });
+    try {
+        if (isEditing) {
+            await updateCourse(values.id!, values);
+            setCourses(prev => prev.map(c => c.id === values.id ? { ...c, ...values } as Course : c));
+            toast({ title: 'Curso Atualizado!', description: `O curso "${values.title}" foi atualizado.` });
+        } else {
+            const newCourseData: Omit<Course, 'id'> = { ...values, status: 'draft', students: 0 };
+            const newCourse = await addCourse(newCourseData);
+            setCourses(prev => [...prev, newCourse]);
+            toast({ title: 'Curso Criado!', description: `O curso "${values.title}" foi criado como rascunho.` });
+        }
+        setIsModalOpen(false);
+        courseForm.reset();
+    } catch (error) {
+        toast({ title: 'Erro!', description: 'Não foi possível salvar o curso.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
     }
-
-    setIsModalOpen(false);
-    courseForm.reset();
   }
   
   const getStatusVariant = (status: string): "default" | "secondary" => {
@@ -197,18 +184,18 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                         <TableHead>Título do Curso</TableHead>
                         <TableHead>Categoria</TableHead>
                         <TableHead>Professor</TableHead>
-                        <TableHead className="text-center">Alunos</TableHead>
                         <TableHead className="text-center">Status</TableHead>
                         <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                     </TableHeader>
                     <TableBody>
-                    {courses.map((course) => (
+                     {courses.length === 0 ? (
+                         <TableRow><TableCell colSpan={5} className="text-center h-24">Nenhum curso encontrado.</TableCell></TableRow>
+                     ) : courses.map((course) => (
                         <TableRow key={course.id}>
                         <TableCell className="font-medium">{course.title}</TableCell>
                         <TableCell>{course.category}</TableCell>
                         <TableCell>{course.teacher}</TableCell>
-                        <TableCell className="text-center">{course.students}</TableCell>
                         <TableCell className="text-center">
                             <Badge variant={getStatusVariant(course.status)}>
                             {course.status === 'active' ? 'Ativo' : 'Rascunho'}
@@ -227,9 +214,9 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                                 <Pencil className="mr-2 h-4 w-4" />
                                 Editar
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setCourseToDelete(course.id)}>
-                                <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-                                <span className="text-red-500">Excluir</span>
+                                <DropdownMenuItem onClick={() => setCourseToDelete(course.id)} className="text-red-500 focus:text-red-500">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Excluir
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                             </DropdownMenu>
@@ -271,8 +258,8 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                         <h4 className="text-sm font-medium text-muted-foreground">Categorias existentes:</h4>
                         <div className="flex flex-wrap gap-2">
                         {categories.map(cat => (
-                             <Badge key={cat} variant="secondary" className="text-base font-normal group">
-                                {cat}
+                             <Badge key={cat.id} variant="secondary" className="text-base font-normal group">
+                                {cat.name}
                                 <button onClick={() => handleDeleteCategory(cat)} className="ml-2 rounded-full opacity-50 group-hover:opacity-100 hover:bg-muted-foreground/20">
                                     <X className="h-3 w-3" />
                                 </button>
@@ -303,7 +290,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                   <FormItem>
                     <FormLabel>Título do Curso</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: Matemática Financeira" {...field} />
+                      <Input placeholder="Ex: Matemática Financeira" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -316,7 +303,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                   <FormItem>
                     <FormLabel>Descrição</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Descreva os objetivos e o conteúdo do curso..." {...field} />
+                      <Textarea placeholder="Descreva os objetivos e o conteúdo do curso..." {...field} disabled={isSubmitting}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -329,7 +316,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Categoria</FormLabel>
-                       <Select onValueChange={field.onChange} defaultValue={field.value}>
+                       <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                             <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="Selecione uma categoria" />
@@ -337,7 +324,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                             </FormControl>
                             <SelectContent>
                                 {categories.map(cat => (
-                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                    <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -352,7 +339,7 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
                     <FormItem>
                       <FormLabel>Professor Responsável</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Prof. João da Silva" {...field} />
+                        <Input placeholder="Ex: Prof. João da Silva" {...field} disabled={isSubmitting}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -361,9 +348,12 @@ export function CourseManagementClient({ initialCourses, initialCategories }: Co
               </div>
               <DialogFooter>
                   <DialogClose asChild>
-                    <Button type="button" variant="outline">Cancelar</Button>
+                    <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
                   </DialogClose>
-                  <Button type="submit">Salvar</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar
+                  </Button>
               </DialogFooter>
             </form>
           </Form>

@@ -2,13 +2,17 @@ import { ClassManagementClient } from '@/components/admin/class-management-clien
 import { ArrowLeft, School2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getClasses } from '@/services/classes';
+import { getDistricts } from '@/services/districts';
+import { getTeachers } from '@/services/users';
 
-// Dados foram removidos para implementação de dados reais
-const districtsData: any[] = [];
-const teachersData: any[] = [];
-const classesData: any[] = [];
+export default async function AdminClassesPage() {
+  const [classesData, districtsData, teachersData] = await Promise.all([
+    getClasses(),
+    getDistricts(),
+    getTeachers(),
+  ]);
 
-export default function AdminClassesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">

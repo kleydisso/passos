@@ -3,8 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ArrowLeft, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getClasses } from '@/services/classes';
 
-export default function CreateExamPage() {
+export default async function CreateExamPage() {
+  const availableClasses = await getClasses();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -25,7 +28,7 @@ export default function CreateExamPage() {
             <CardDescription>Defina o título, duração, período de disponibilidade e adicione as questões.</CardDescription>
         </CardHeader>
         <CardContent>
-            <CreateExamForm />
+            <CreateExamForm availableClasses={availableClasses} />
         </CardContent>
       </Card>
     </div>

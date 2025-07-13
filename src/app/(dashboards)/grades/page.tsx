@@ -1,16 +1,26 @@
 import { PenSquare } from 'lucide-react';
 import { GradeManagementClient } from '@/components/teacher/grade-management-client';
-
-// Dados de simulação removidos
-const districtsData: any[] = [];
-const classesData: Record<string, any[]> = {};
-const studentsData: Record<string, any[]> = {};
+import { getDistricts } from '@/services/districts';
+import { getClasses } from '@/services/classes';
 
 // Simulação do cargo do usuário logado.
 // Mude para 'diretor', 'coordenador', 'diretora-social', 'admin' ou 'professor' para testar as permissões.
 const currentUserRole = 'admin'; 
 
-export default function TeacherGradesPage() {
+export default async function TeacherGradesPage() {
+  const [districtsData, classesData] = await Promise.all([
+    getDistricts(),
+    getClasses() // Pegamos todas as turmas para filtrar no cliente
+  ]);
+
+  const classesByDistrict: Record<string, any[]> = {};
+  classesData.forEach(cls => {
+      if (!classesByDistrict[cls.districtId]) {
+          classesByDistrict[cls.districtId] = [];
+      }
+      classesByDistrict[cls.districtId].push(cls);
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -22,8 +32,7 @@ export default function TeacherGradesPage() {
       </div>
       <GradeManagementClient
         districts={districtsData}
-        classesByDistrict={classesData}
-        studentsByClass={studentsData}
+        classesByDistrict={classesByDistrict}
         userRole={currentUserRole}
       />
     </div>

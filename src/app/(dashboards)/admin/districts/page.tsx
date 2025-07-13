@@ -2,11 +2,11 @@ import { DistrictManagementClient } from '@/components/admin/district-management
 import { ArrowLeft, Building } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getDistricts } from '@/services/districts';
 
-// Dados de simulação removidos
-const districtsData: any[] = [];
+export default async function AdminDistrictsPage() {
+  const districtsData = await getDistricts();
 
-export default function AdminDistrictsPage() {
   return (
     <div className="space-y-6">
        <div className="flex items-center gap-4">

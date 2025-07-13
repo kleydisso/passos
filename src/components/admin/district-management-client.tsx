@@ -9,72 +9,73 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Separator } from '@/components/ui/separator';
-
-type District = {
-    id: string;
-    name: string;
-    teamCode: string;
-    secretaries: number;
-    directors: number;
-    coordinators: number;
-    teachers: number;
-    students: number;
-};
-
-interface DistrictManagementClientProps {
-    initialDistricts: District[];
-}
+import type { District } from '@/types';
+import { addDistrict, deleteDistrict, getDistricts, updateDistrict } from '@/services/districts';
 
 const formSchema = z.object({
-  schoolName: z.string().min(3, { message: 'O nome da escola é obrigatório (mínimo 3 caracteres).' }),
+  id: z.string().optional(),
+  name: z.string().min(3, { message: 'O nome da escola é obrigatório (mínimo 3 caracteres).' }),
   teamCode: z.string().min(6, { message: 'O código da equipe é obrigatório (mínimo 6 caracteres).' }).regex(/^[a-zA-Z0-9-]+$/, 'O código deve ser alfanumérico e pode conter hífens.'),
 });
 
-export function DistrictManagementClient({ initialDistricts }: DistrictManagementClientProps) {
+type FormValues = z.infer<typeof formSchema>;
+
+
+export function DistrictManagementClient({ initialDistricts }: {initialDistricts: District[]}) {
   const [districts, setDistricts] = React.useState<District[]>(initialDistricts);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      schoolName: '',
+      name: '',
       teamCode: '',
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Simula a criação de um novo distrito
-    const newDistrict: District = {
-        id: `dist${districts.length + 1}`,
-        name: values.schoolName,
-        teamCode: values.teamCode.toUpperCase(),
-        secretaries: 0,
-        directors: 0,
-        coordinators: 0,
-        teachers: 0,
-        students: 0
-    };
+  async function onSubmit(values: FormValues) {
+    setIsSubmitting(true);
+    try {
+        // Validação de unicidade (simulada)
+        if (districts.some(d => d.name.toLowerCase() === values.name.toLowerCase())) {
+            form.setError('name', { message: 'Este nome de escola já existe.' });
+            return;
+        }
+        if (districts.some(d => d.teamCode.toUpperCase() === values.teamCode.toUpperCase())) {
+            form.setError('teamCode', { message: 'Este código de equipe já está em uso.' });
+            return;
+        }
 
-    // Validação de unicidade (simulada)
-    if (districts.some(d => d.name === newDistrict.name)) {
-        form.setError('schoolName', { message: 'Este nome de escola já existe.' });
-        return;
-    }
-     if (districts.some(d => d.teamCode === newDistrict.teamCode)) {
-        form.setError('teamCode', { message: 'Este código de equipe já está em uso.' });
-        return;
-    }
+        const newDistrict = await addDistrict({ name: values.name, teamCode: values.teamCode.toUpperCase() });
 
-    setDistricts(prev => [...prev, newDistrict]);
-    toast({
-      title: 'Distrito Criado!',
-      description: `A escola "${values.schoolName}" foi adicionada com sucesso.`,
-    });
-    form.reset();
+        setDistricts(prev => [...prev, newDistrict]);
+        toast({
+        title: 'Distrito Criado!',
+        description: `A escola "${values.name}" foi adicionada com sucesso.`,
+        });
+        form.reset();
+
+    } catch (error) {
+        toast({ title: 'Erro', description: 'Não foi possível criar o distrito.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+      try {
+          await deleteDistrict(id);
+          setDistricts(prev => prev.filter(d => d.id !== id));
+          toast({ title: 'Sucesso', description: 'Distrito excluído.' });
+      } catch (error) {
+          toast({ title: 'Erro', description: 'Não foi possível excluir o distrito.', variant: 'destructive' });
+      }
   }
 
   return (
@@ -91,16 +92,18 @@ export function DistrictManagementClient({ initialDistricts }: DistrictManagemen
                 <TableRow>
                   <TableHead>Nome da Escola</TableHead>
                   <TableHead>Código da Equipe</TableHead>
-                  <TableHead className="text-center">Alunos</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {districts.map((district) => (
+                {isLoading ? (
+                    <TableRow><TableCell colSpan={3} className="text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
+                ) : districts.length === 0 ? (
+                    <TableRow><TableCell colSpan={3} className="text-center h-24">Nenhum distrito encontrado.</TableCell></TableRow>
+                ) : districts.map((district) => (
                   <TableRow key={district.id}>
                     <TableCell className="font-medium">{district.name}</TableCell>
                     <TableCell><span className="font-mono text-muted-foreground bg-muted px-2 py-1 rounded-md text-xs">{district.teamCode}</span></TableCell>
-                    <TableCell className="text-center">{district.students}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -110,11 +113,11 @@ export function DistrictManagementClient({ initialDistricts }: DistrictManagemen
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem disabled>
                             <Pencil className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600">
+                          <DropdownMenuItem onClick={() => handleDelete(district.id)} className="text-red-600 focus:text-red-500">
                             <Trash2 className="mr-2 h-4 w-4" />
                             Excluir
                           </DropdownMenuItem>
@@ -139,12 +142,12 @@ export function DistrictManagementClient({ initialDistricts }: DistrictManagemen
               <CardContent className="space-y-4">
                 <FormField
                   control={form.control}
-                  name="schoolName"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nome da Escola</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Colégio Inovação" {...field} />
+                        <Input placeholder="Ex: Colégio Inovação" {...field} disabled={isSubmitting} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -157,7 +160,7 @@ export function DistrictManagementClient({ initialDistricts }: DistrictManagemen
                     <FormItem>
                       <FormLabel>Código de Equipe</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: INOV-2024-SP" {...field} />
+                        <Input placeholder="Ex: INOV-2024-SP" {...field} disabled={isSubmitting} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -165,8 +168,8 @@ export function DistrictManagementClient({ initialDistricts }: DistrictManagemen
                 />
               </CardContent>
               <CardFooter>
-                 <Button type="submit" className="w-full">
-                  <PlusCircle className="mr-2 h-4 w-4" />
+                 <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
                   Criar Distrito
                 </Button>
               </CardFooter>

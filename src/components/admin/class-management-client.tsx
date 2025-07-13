@@ -4,7 +4,6 @@ import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { v4 as uuidv4 } from 'uuid';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,18 +31,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { MoreVertical, Pencil, PlusCircle, Trash2 } from 'lucide-react';
-
-// Tipos de Dados
-type District = { id: string; name: string };
-type Teacher = { id: string; name: string };
-type Class = {
-  id: string;
-  name: string;
-  districtId: string;
-  teacherId: string;
-  studentCount: number;
-};
+import { MoreVertical, Pencil, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import type { District, Teacher, Class } from '@/types';
+import { addClass, deleteClass, updateClass } from '@/services/classes';
 
 interface ClassManagementClientProps {
   initialClasses: Class[];
@@ -64,6 +54,7 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
   const [classes, setClasses] = React.useState<Class[]>(initialClasses);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [classToDelete, setClassToDelete] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { toast } = useToast();
 
   const form = useForm<ClassFormValues>({
@@ -85,43 +76,59 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
   };
 
   const handleEdit = (cls: Class) => {
-    form.reset(cls);
+    form.reset({
+        id: cls.id,
+        name: cls.name,
+        districtId: cls.districtId,
+        teacherId: cls.teacherId,
+    });
     setIsModalOpen(true);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (!classToDelete) return;
-    setClasses((prev) => prev.filter((c) => c.id !== classToDelete));
-    toast({
-      title: 'Turma Excluída!',
-      description: 'A turma foi removida com sucesso.',
-    });
-    setClassToDelete(null);
+    try {
+        await deleteClass(classToDelete);
+        setClasses((prev) => prev.filter((c) => c.id !== classToDelete));
+        toast({
+            title: 'Turma Excluída!',
+            description: 'A turma foi removida com sucesso.',
+        });
+    } catch (error) {
+        toast({ title: 'Erro', description: 'Não foi possível excluir a turma.', variant: 'destructive' });
+    } finally {
+        setClassToDelete(null);
+    }
   };
 
-  function onSubmit(values: ClassFormValues) {
+  async function onSubmit(values: ClassFormValues) {
+    setIsSubmitting(true);
     const isEditing = !!values.id;
 
-    if (isEditing) {
-      setClasses((prev) => prev.map((c) => (c.id === values.id ? { ...c, ...values } : c)));
-      toast({
-        title: 'Turma Atualizada!',
-        description: `A turma "${values.name}" foi atualizada com sucesso.`,
-      });
-    } else {
-      const newClass: Class = {
-        ...values,
-        id: uuidv4(),
-        studentCount: 0,
-      };
-      setClasses((prev) => [...prev, newClass]);
-      toast({
-        title: 'Turma Criada!',
-        description: `A turma "${values.name}" foi criada com sucesso.`,
-      });
+    try {
+        if (isEditing) {
+            const { id, ...dataToUpdate } = values;
+            await updateClass(id!, dataToUpdate);
+            setClasses((prev) => prev.map((c) => (c.id === id ? { ...c, ...dataToUpdate } : c)));
+            toast({
+                title: 'Turma Atualizada!',
+                description: `A turma "${values.name}" foi atualizada com sucesso.`,
+            });
+        } else {
+            const newClass = await addClass(values as Omit<Class, 'id'>);
+            newClass.studentCount = 0;
+            setClasses((prev) => [...prev, newClass]);
+            toast({
+                title: 'Turma Criada!',
+                description: `A turma "${values.name}" foi criada com sucesso.`,
+            });
+        }
+        setIsModalOpen(false);
+    } catch (error) {
+        toast({ title: 'Erro', description: isEditing ? 'Não foi possível atualizar a turma.' : 'Não foi possível criar a turma.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
     }
-
-    setIsModalOpen(false);
   }
 
   return (
@@ -149,12 +156,16 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
               </TableRow>
             </TableHeader>
             <TableBody>
-              {classes.map((cls) => (
+              {classes.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">Nenhuma turma encontrada.</TableCell>
+                </TableRow>
+              ) : classes.map((cls) => (
                 <TableRow key={cls.id}>
                   <TableCell className="font-medium">{cls.name}</TableCell>
                   <TableCell>{getDistrictName(cls.districtId)}</TableCell>
                   <TableCell>{getTeacherName(cls.teacherId)}</TableCell>
-                  <TableCell className="text-center">{cls.studentCount}</TableCell>
+                  <TableCell className="text-center">{cls.studentCount || 0}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -197,7 +208,7 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
                   <FormItem>
                     <FormLabel>Nome da Turma</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: Turma 3º Ano B" {...field} />
+                      <Input placeholder="Ex: Turma 3º Ano B" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -210,7 +221,7 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Distrito (Escola)</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione um distrito" />
@@ -234,7 +245,7 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Professor</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione um professor" />
@@ -255,11 +266,14 @@ export function ClassManagementClient({ initialClasses, districts, teachers }: C
               </div>
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="outline" disabled={isSubmitting}>
                     Cancelar
                   </Button>
                 </DialogClose>
-                <Button type="submit">Salvar</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar
+                </Button>
               </DialogFooter>
             </form>
           </Form>

@@ -2,13 +2,14 @@ import { CourseManagementClient } from '@/components/admin/course-management-cli
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import Link from 'next/link';
+import { getCourses, getCategories } from '@/services/courses';
 
-// Dados de simulação removidos
-const coursesData: any[] = [];
-const categoriesData: string[] = [];
+export default async function AdminCoursesPage() {
+  const [coursesData, categoriesData] = await Promise.all([
+    getCourses(),
+    getCategories()
+  ]);
 
-
-export default function AdminCoursesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">

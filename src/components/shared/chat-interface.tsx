@@ -5,30 +5,70 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Send, MessageSquare } from "lucide-react";
+import { Send, MessageSquare, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import type { ChatMessage } from '@/types';
+import { sendMessage, getChatMessagesQuery } from '@/services/chat';
+import { onSnapshot, Timestamp } from 'firebase/firestore';
 
-const initialMessages: any[] = [];
+interface ChatInterfaceProps {
+    chatId: string;
+}
 
-export function ChatInterface() {
-  const [messages, setMessages] = React.useState(initialMessages);
+// Simulação de dados do usuário logado. Em um app real, viria do contexto/sessão.
+const currentUser = {
+    id: 'adminUser123',
+    name: 'Admin',
+    isTeacher: false, // Super-Admin não é professor no contexto do chat da turma
+    avatar: "https://placehold.co/100x100.png"
+};
+
+export function ChatInterface({ chatId }: ChatInterfaceProps) {
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = React.useState('');
+  const [isLoading, setIsLoading] = React.useState(true);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    if (!chatId) return;
+
+    setIsLoading(true);
+    const query = getChatMessagesQuery(chatId);
+
+    const unsubscribe = onSnapshot(query, (snapshot) => {
+        const fetchedMessages: ChatMessage[] = [];
+        snapshot.forEach((doc) => {
+            const data = doc.data();
+            fetchedMessages.push({ 
+                ...data, 
+                id: doc.id,
+                timestamp: data.timestamp
+            } as ChatMessage);
+        });
+        setMessages(fetchedMessages);
+        setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching chat messages: ", error);
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [chatId]);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() === '') return;
+    if (newMessage.trim() === '' || !chatId) return;
 
-    const messageToAdd = {
-        user: 'Você',
+    const messageData = {
+        userId: currentUser.id,
+        user: currentUser.name,
         text: newMessage,
-        isMe: true,
-        isTeacher: false,
-        avatar: "https://placehold.co/100x100.png"
+        isTeacher: currentUser.isTeacher,
+        avatar: currentUser.avatar
     };
-
-    setMessages(prev => [...prev, messageToAdd]);
+    
     setNewMessage('');
+    await sendMessage(chatId, messageData);
   }
   
   React.useEffect(() => {
@@ -39,6 +79,8 @@ export function ChatInterface() {
         });
     }
   }, [messages])
+
+  const isMyMessage = (msg: ChatMessage) => msg.userId === currentUser.id;
 
   return (
     <Card className="shadow-sm h-full flex flex-col">
@@ -52,26 +94,30 @@ export function ChatInterface() {
         <CardContent className="flex-grow flex flex-col gap-4">
             <ScrollArea className="flex-grow h-[400px] pr-4" ref={scrollAreaRef}>
                 <div className="space-y-4">
-                    {messages.length === 0 ? (
+                    {isLoading ? (
+                        <div className="flex justify-center items-center h-full">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : messages.length === 0 ? (
                         <div className="text-center text-muted-foreground p-8">
                             Nenhuma mensagem ainda. Inicie a conversa!
                         </div>
-                    ) : messages.map((msg, index) => (
-                        <div key={index} className={`flex items-start gap-3 ${msg.isMe ? 'justify-end' : ''}`}>
-                            {!msg.isMe && (
+                    ) : messages.map((msg) => (
+                        <div key={msg.id} className={`flex items-start gap-3 ${isMyMessage(msg) ? 'justify-end' : ''}`}>
+                            {!isMyMessage(msg) && (
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={msg.avatar} data-ai-hint="person" />
                                     <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             )}
-                            <div className={`rounded-lg px-3 py-2 max-w-xs ${msg.isMe ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                            <div className={`rounded-lg px-3 py-2 max-w-xs ${isMyMessage(msg) ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
                                 <div className="flex items-center gap-2 mb-1">
                                     <p className="text-sm font-semibold">{msg.user}</p>
                                     {msg.isTeacher && <Badge variant="secondary">Professor</Badge>}
                                 </div>
                                 <p className="text-sm">{msg.text}</p>
                             </div>
-                            {msg.isMe && (
+                            {isMyMessage(msg) && (
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={msg.avatar} data-ai-hint="person" />
                                     <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>

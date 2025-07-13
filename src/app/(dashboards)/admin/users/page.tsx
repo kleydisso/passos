@@ -2,12 +2,17 @@ import { UserManagementClient } from '@/components/admin/user-management-client'
 import { ArrowLeft, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getUsers } from '@/services/users';
+import { getDistricts } from '@/services/districts';
+import { getClasses } from '@/services/classes';
 
-// Dados de simulação removidos
-const usersData: any[] = [];
-const availableDistricts: string[] = [];
+export default async function AdminUsersPage() {
+  const [usersData, districtsData, classesData] = await Promise.all([
+      getUsers(),
+      getDistricts(),
+      getClasses()
+  ]);
 
-export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -22,7 +27,11 @@ export default function AdminUsersPage() {
             <p className="text-muted-foreground">Adicione, edite e gerencie os usuários da plataforma.</p>
         </div>
       </div>
-      <UserManagementClient initialUsers={usersData} availableDistricts={availableDistricts} />
+      <UserManagementClient 
+        initialUsers={usersData} 
+        availableDistricts={districtsData} 
+        availableClasses={classesData}
+      />
     </div>
   );
 }

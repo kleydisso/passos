@@ -1,26 +1,25 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { Check, Edit, Save, Search, X } from 'lucide-react';
+import { Check, Edit, Save, Search, X, Loader2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import type { District, Class } from '@/types';
+import { getStudentsByClassWithGrades, saveStudentGrade } from '@/services/grades';
 
 // --- TIPOS ---
-type District = { id: string; name: string };
-type Class = { id: string; name: string };
-type Student = { id: string; name: string; grade: string | null };
 type UserRole = 'professor' | 'diretor' | 'coordenador' | 'admin' | 'diretora-social';
+type StudentWithGrade = { id: string; name: string; grade: string | null };
 
 interface GradeManagementClientProps {
   districts: District[];
   classesByDistrict: Record<string, Class[]>;
-  studentsByClass: Record<string, Student[]>;
   userRole: UserRole;
 }
 
@@ -28,22 +27,23 @@ const getGradeStatus = (grade: string | null): { text: string, variant: "default
     if (grade === null) return { text: 'Pendente', variant: 'secondary' };
     const gradeValue = parseFloat(grade);
     if (gradeValue <= 1) return { text: 'Desempenho Baixo', variant: 'destructive' };
-    if (gradeValue < 3) return { text: 'Recuperação', variant: 'secondary' }; // Using secondary for yellow-ish
+    if (gradeValue < 3) return { text: 'Recuperação', variant: 'secondary' };
     return { text: 'Regular', variant: 'default' };
 }
 
 export function GradeManagementClient({
   districts,
   classesByDistrict,
-  studentsByClass,
   userRole,
 }: GradeManagementClientProps) {
   const [selectedDistrict, setSelectedDistrict] = React.useState<string>('');
   const [selectedClass, setSelectedClass] = React.useState<string>('');
-  const [students, setStudents] = React.useState<Student[]>([]);
+  const [students, setStudents] = React.useState<StudentWithGrade[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [editingStudentId, setEditingStudentId] = React.useState<string | null>(null);
   const [currentGrade, setCurrentGrade] = React.useState<string>('');
+  const [isLoadingStudents, setIsLoadingStudents] = React.useState(false);
+
   const { toast } = useToast();
 
   const handleDistrictChange = (districtId: string) => {
@@ -53,17 +53,27 @@ export function GradeManagementClient({
     setEditingStudentId(null);
   };
 
-  const handleClassChange = (classId: string) => {
+  const handleClassChange = async (classId: string) => {
+    if (!classId) return;
     setSelectedClass(classId);
-    setStudents(studentsByClass[classId] || []);
     setEditingStudentId(null);
+    setIsLoadingStudents(true);
+    try {
+        // Mock de ID do exame - em um app real, isso seria selecionável
+        const examId = 'mock-exam-1'; 
+        const fetchedStudents = await getStudentsByClassWithGrades(classId, examId);
+        setStudents(fetchedStudents);
+    } catch (error) {
+        toast({ title: "Erro", description: "Não foi possível carregar os alunos.", variant: "destructive" });
+    } finally {
+        setIsLoadingStudents(false);
+    }
   };
 
-  const handleEditClick = (student: Student) => {
+  const handleEditClick = (student: StudentWithGrade) => {
     const hasGrade = student.grade !== null;
     const isManagementRole = ['diretor', 'admin', 'coordenador', 'diretora-social'].includes(userRole);
     
-    // Permite edição se for um cargo de gestão OU se for professor e a nota ainda não foi lançada.
     const canEdit = isManagementRole || (userRole === 'professor' && !hasGrade);
 
     if (canEdit) {
@@ -78,8 +88,7 @@ export function GradeManagementClient({
     }
   };
 
-  const handleSaveGrade = (studentId: string) => {
-    // Validação da nota (ex: entre 0 e 10)
+  const handleSaveGrade = async (studentId: string) => {
     const gradeValue = parseFloat(currentGrade.replace(',', '.'));
     if (isNaN(gradeValue) || gradeValue < 0 || gradeValue > 10) {
         toast({
@@ -89,16 +98,25 @@ export function GradeManagementClient({
         });
         return;
     }
+    
+    // Mock de ID do exame
+    const examId = 'mock-exam-1'; 
 
-    setStudents(prev =>
-      prev.map(s => (s.id === studentId ? { ...s, grade: gradeValue.toFixed(1) } : s))
-    );
-    toast({
-      title: 'Nota Salva!',
-      description: `A nota do aluno foi atualizada para ${gradeValue.toFixed(1)}.`,
-    });
-    setEditingStudentId(null);
-    setCurrentGrade('');
+    try {
+        await saveStudentGrade(studentId, examId, gradeValue);
+        setStudents(prev =>
+        prev.map(s => (s.id === studentId ? { ...s, grade: gradeValue.toFixed(1) } : s))
+        );
+        toast({
+        title: 'Nota Salva!',
+        description: `A nota do aluno foi atualizada para ${gradeValue.toFixed(1)}.`,
+        });
+    } catch(e) {
+        toast({ title: 'Erro', description: 'Não foi possível salvar a nota.', variant: 'destructive' });
+    } finally {
+        setEditingStudentId(null);
+        setCurrentGrade('');
+    }
   };
   
   const handleCancelEdit = () => {
@@ -163,7 +181,9 @@ export function GradeManagementClient({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredStudents.map(student => {
+                  {isLoadingStudents ? (
+                     <TableRow><TableCell colSpan={4} className="h-24 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
+                  ) : filteredStudents.length > 0 ? filteredStudents.map(student => {
                      const status = getGradeStatus(student.grade);
                      return (
                         <TableRow key={student.id}>
@@ -217,15 +237,16 @@ export function GradeManagementClient({
                         </TableCell>
                         </TableRow>
                      )
-                    })}
+                    }) : (
+                        <TableRow>
+                            <TableCell colSpan={4} className="text-center py-12 text-muted-foreground">
+                                <p>Nenhum aluno encontrado para os critérios selecionados.</p>
+                            </TableCell>
+                        </TableRow>
+                    )}
                 </TableBody>
               </Table>
             </div>
-             {filteredStudents.length === 0 && (
-                <div className="text-center py-12 text-muted-foreground">
-                    <p>Nenhum aluno encontrado para os critérios selecionados.</p>
-                </div>
-            )}
           </>
         ) : (
             <div className="text-center py-12 text-muted-foreground">

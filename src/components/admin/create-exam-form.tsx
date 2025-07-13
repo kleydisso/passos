@@ -25,22 +25,27 @@ import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar as CalendarIcon, PlusCircle, Trash2, X } from 'lucide-react';
+import { Calendar as CalendarIcon, PlusCircle, Trash2, X, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { Class } from '@/types';
+import { addExam } from '@/services/exams';
+import { useRouter } from 'next/navigation';
+import { v4 as uuidv4 } from 'uuid';
 
 const alternativeSchema = z.object({
   text: z.string().min(1, 'O texto da alternativa é obrigatório.'),
 });
 
 const questionSchema = z.object({
+  id: z.string(),
   questionText: z.string().min(1, 'O texto da pergunta é obrigatório.'),
   alternatives: z.array(alternativeSchema).min(2, 'São necessárias pelo menos 2 alternativas.').max(6, 'Máximo de 6 alternativas.'),
   correctAnswer: z.string().min(1, 'Selecione a alternativa correta.'),
 });
 
 const formSchema = z.object({
-  examTitle: z.string().min(3, 'O título da prova é obrigatório.'),
+  title: z.string().min(3, 'O título da prova é obrigatório.'),
   targetClasses: z.array(z.string()).min(1, 'Selecione pelo menos uma turma.'),
   availability: z.object({
     from: z.date({ required_error: 'A data de início é obrigatória.' }),
@@ -50,14 +55,17 @@ const formSchema = z.object({
   questions: z.array(questionSchema).min(1, 'A prova deve ter pelo menos uma questão.').max(50, 'Máximo de 50 questões.'),
 });
 
-const availableClasses: any[] = [];
+type FormValues = Omit<z.infer<typeof formSchema>, 'duration'> & { duration: number };
 
-export function CreateExamForm() {
+export function CreateExamForm({ availableClasses }: { availableClasses: Class[] }) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      examTitle: '',
+      title: '',
       targetClasses: [],
       duration: [90],
       questions: [],
@@ -69,17 +77,35 @@ export function CreateExamForm() {
     name: 'questions',
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    toast({
-      title: 'Avaliação Criada com Sucesso!',
-      description: `A prova "${values.examTitle}" foi salva.`,
-    });
-    // Here you would typically send the data to your backend API
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    try {
+        const examData: FormValues = {
+            ...values,
+            duration: values.duration[0],
+        };
+        await addExam(examData);
+        toast({
+            title: 'Avaliação Criada com Sucesso!',
+            description: `A prova "${values.title}" foi salva como "Não Lançada".`,
+        });
+        router.push('/admin/exams');
+    } catch (error) {
+        console.error(error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Criar Avaliação',
+            description: 'Não foi possível salvar a prova. Tente novamente.',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   const addQuestion = () => {
     if (fields.length < 50) {
       append({
+        id: uuidv4(),
         questionText: '',
         alternatives: [{ text: '' }, { text: '' }],
         correctAnswer: '0',
@@ -113,7 +139,7 @@ export function CreateExamForm() {
             <div className="md:col-span-1 space-y-6">
                  <FormField
                     control={form.control}
-                    name="examTitle"
+                    name="title"
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>Título da Avaliação</FormLabel>
@@ -326,8 +352,11 @@ export function CreateExamForm() {
         <Separator />
         
         <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline">Salvar como Rascunho</Button>
-            <Button type="submit">Publicar Avaliação</Button>
+            <Button type="button" variant="outline" disabled>Salvar como Rascunho</Button>
+            <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Publicar Avaliação
+            </Button>
         </div>
       </form>
     </Form>

@@ -10,11 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MoreVertical, Pencil, Trash2, KeyRound, X } from 'lucide-react';
+import { PlusCircle, MoreVertical, Pencil, Trash2, KeyRound, X, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { v4 as uuidv4 } from 'uuid';
 import {
   Dialog,
   DialogContent,
@@ -36,21 +35,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-
-type User = {
-  id: string;
-  name: string;
-  username: string;
-  email: string;
-  role: string;
-  district: string[];
-  class?: string;
-  status: 'active' | 'inactive';
-};
+import type { User, District, Class } from '@/types';
+import { addUser, deleteUser, resetUserPassword, updateUser } from '@/services/users';
 
 interface UserManagementClientProps {
   initialUsers: User[];
-  availableDistricts: string[];
+  availableDistricts: District[];
+  availableClasses: Class[];
 }
 
 const userFormSchema = z.object({
@@ -60,13 +51,13 @@ const userFormSchema = z.object({
   email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.array(z.string()),
-  class: z.string().optional(),
+  classId: z.string().optional(),
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
   status: z.boolean().default(true),
-}).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.class), {
+}).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId), {
     message: "A turma é obrigatória para alunos.",
-    path: ["class"],
+    path: ["classId"],
 }).refine(data => {
     // Only validate password on creation
     if (data.id) return true; 
@@ -107,16 +98,15 @@ const passwordFormSchema = z.object({
 
 type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
-
 const availableRoles = ['Super-Administrador', 'Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
-const availableClasses: any[] = [];
 
-export function UserManagementClient({ initialUsers, availableDistricts }: UserManagementClientProps) {
+export function UserManagementClient({ initialUsers, availableDistricts, availableClasses }: UserManagementClientProps) {
   const [users, setUsers] = React.useState<User[]>(initialUsers);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
   const [userToResetPassword, setUserToResetPassword] = React.useState<User | null>(null);
   const [districtFilter, setDistrictFilter] = React.useState('all');
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const { toast } = useToast();
 
@@ -129,7 +119,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
       email: '',
       role: '',
       district: [],
-      class: '',
+      classId: '',
       password: '',
       confirmPassword: '',
       status: true,
@@ -138,10 +128,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   
   const passwordForm = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordFormSchema),
-    defaultValues: {
-      password: '',
-      confirmPassword: '',
-    },
+    defaultValues: { password: '', confirmPassword: '' },
   });
 
   const watchRole = userForm.watch('role');
@@ -164,7 +151,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
       email: '',
       role: '',
       district: [],
-      class: '',
+      classId: '',
       password: '',
       confirmPassword: '',
       status: true,
@@ -172,13 +159,16 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     setIsModalOpen(true);
   };
   
-  const handleDelete = (id: string) => {
-    setUsers(prev => prev.filter(u => u.id !== id));
-    toast({
-      title: 'Usuário Excluído!',
-      description: 'O usuário foi removido da plataforma.',
-    });
-    setUserToDelete(null);
+  const handleDelete = async (id: string) => {
+    try {
+        await deleteUser(id);
+        setUsers(prev => prev.filter(u => u.id !== id));
+        toast({ title: 'Usuário Excluído!', description: 'O usuário foi removido da plataforma.' });
+    } catch(e) {
+        toast({ title: 'Erro!', description: 'Não foi possível remover o usuário.', variant: 'destructive' });
+    } finally {
+        setUserToDelete(null);
+    }
   }
 
   const handleResetPassword = (user: User) => {
@@ -186,50 +176,56 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
     passwordForm.reset();
   }
 
-  function onUserSubmit(values: UserFormValues) {
+  async function onUserSubmit(values: UserFormValues) {
+    setIsSubmitting(true);
     const isEditing = !!values.id;
 
     if (!isEditing && (!values.password || values.password.length < 8)) {
         userForm.setError("password", { message: "A senha é obrigatória na criação (mínimo 8 caracteres)."});
+        setIsSubmitting(false);
         return;
     }
 
-    const userData: User = {
-        id: values.id || uuidv4(),
-        name: values.name,
-        username: values.username,
-        email: values.email,
-        role: values.role,
-        district: values.role === 'Super-Administrador' ? [] : values.district,
-        status: values.status ? 'active' : 'inactive',
-        class: values.role === 'Aluno' ? values.class : undefined
-    };
+    try {
+        const userData: Omit<User, 'id'> = {
+            name: values.name,
+            username: values.username,
+            email: values.email,
+            role: values.role,
+            district: values.role === 'Super-Administrador' ? [] : values.district,
+            status: values.status ? 'active' : 'inactive',
+            classId: values.role === 'Aluno' ? values.classId : undefined
+        };
 
-    if (isEditing) {
-      setUsers(prev => prev.map(u => (u.id === userData.id ? userData : u)));
-      toast({
-        title: 'Usuário Atualizado!',
-        description: `Os dados de "${values.name}" foram atualizados.`,
-      });
-    } else {
-      setUsers(prev => [...prev, userData]);
-      toast({
-        title: 'Usuário Criado!',
-        description: `O usuário "${values.name}" foi adicionado com sucesso.`,
-      });
+        if (isEditing) {
+            await updateUser(values.id!, userData);
+            setUsers(prev => prev.map(u => (u.id === values.id ? {id: values.id!, ...userData} : u)));
+            toast({ title: 'Usuário Atualizado!', description: `Os dados de "${values.name}" foram atualizados.` });
+        } else {
+            const newUser = await addUser(userData);
+            setUsers(prev => [...prev, newUser]);
+            toast({ title: 'Usuário Criado!', description: `O usuário "${values.name}" foi adicionado.` });
+        }
+        setIsModalOpen(false);
+    } catch (error) {
+        toast({ title: 'Erro!', description: 'Não foi possível salvar o usuário.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
     }
-
-    setIsModalOpen(false);
   }
 
-  function onPasswordSubmit(values: PasswordFormValues) {
-    // Aqui você implementaria a lógica real de atualização da senha
-    console.log(`Resetando senha para ${userToResetPassword?.email} com a senha: ${values.password}`);
-    toast({
-      title: 'Senha Atualizada!',
-      description: `A senha de ${userToResetPassword?.name} foi redefinida com sucesso.`,
-    });
-    setUserToResetPassword(null);
+  async function onPasswordSubmit(values: PasswordFormValues) {
+    if (!userToResetPassword) return;
+    setIsSubmitting(true);
+    try {
+        await resetUserPassword(userToResetPassword.id, values.password);
+        toast({ title: 'Senha Atualizada!', description: `A senha de ${userToResetPassword.name} foi redefinida.` });
+        setUserToResetPassword(null);
+    } catch (error) {
+        toast({ title: 'Erro!', description: 'Não foi possível redefinir a senha.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   const getStatusVariant = (status: string): "default" | "secondary" => {
@@ -237,13 +233,15 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
   }
 
   const filteredUsers = users.filter(user => districtFilter === 'all' || user.district.includes(districtFilter));
+  
+  const getDistrictName = (districtId: string) => availableDistricts.find(d => d.id === districtId)?.name || districtId;
 
   const displayDistrict = (user: User) => {
     if (user.role === 'Super-Administrador') return 'Global';
     if (user.district.length > 1) {
       return 'Vários';
     }
-    return user.district[0] || 'N/A';
+    return user.district[0] ? getDistrictName(user.district[0]) : 'N/A';
   }
 
   return (
@@ -263,7 +261,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                     <SelectContent>
                         <SelectItem value="all">Todos os Distritos</SelectItem>
                         {availableDistricts.map(dist => (
-                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                            <SelectItem key={dist.id} value={dist.id}>{dist.name}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>
@@ -481,7 +479,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                                         </FormControl>
                                         <SelectContent>
                                         {availableDistricts.map(dist => (
-                                            <SelectItem key={dist} value={dist}>{dist}</SelectItem>
+                                            <SelectItem key={dist.id} value={dist.id}>{dist.name}</SelectItem>
                                         ))}
                                         </SelectContent>
                                     </Select>
@@ -504,17 +502,17 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                                             </FormControl>
                                             <SelectContent>
                                                 {availableDistricts.map(c => (
-                                                    <SelectItem key={c} value={c} disabled={field.value?.includes(c)}>
-                                                        {c}
+                                                    <SelectItem key={c.id} value={c.id} disabled={field.value?.includes(c.id)}>
+                                                        {c.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                         <div className="flex flex-wrap gap-1 pt-2">
-                                            {field.value.map(districtName => (
-                                                <div key={districtName} className="flex items-center gap-1 bg-muted text-muted-foreground text-xs font-medium rounded-full px-2 py-0.5">
-                                                    {districtName}
-                                                    <button type="button" onClick={() => field.onChange(field.value.filter(id => id !== districtName))} className="rounded-full hover:bg-muted-foreground/20">
+                                            {field.value.map(districtId => (
+                                                <div key={districtId} className="flex items-center gap-1 bg-muted text-muted-foreground text-xs font-medium rounded-full px-2 py-0.5">
+                                                    {getDistrictName(districtId)}
+                                                    <button type="button" onClick={() => field.onChange(field.value.filter(id => id !== districtId))} className="rounded-full hover:bg-muted-foreground/20">
                                                         <X className="h-3 w-3" />
                                                     </button>
                                                 </div>
@@ -532,7 +530,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                 {watchRole === 'Aluno' && (
                      <FormField
                         control={userForm.control}
-                        name="class"
+                        name="classId"
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Turma</FormLabel>
@@ -544,7 +542,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                                 </FormControl>
                                 <SelectContent>
                                 {availableClasses.map(cls => (
-                                    <SelectItem key={cls} value={cls}>{cls}</SelectItem>
+                                    <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                                 ))}
                                 </SelectContent>
                             </Select>
@@ -579,9 +577,12 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
 
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button type="button" variant="outline">Cancelar</Button>
+                  <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
                 </DialogClose>
-                <Button type="submit">Salvar</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar
+                </Button>
               </DialogFooter>
             </form>
           </Form>
@@ -605,7 +606,7 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                             <FormItem>
                                 <FormLabel>Nova Senha</FormLabel>
                                 <FormControl>
-                                    <Input type="password" placeholder="••••••••" {...field} />
+                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -618,15 +619,18 @@ export function UserManagementClient({ initialUsers, availableDistricts }: UserM
                             <FormItem>
                                 <FormLabel>Confirmar Nova Senha</FormLabel>
                                 <FormControl>
-                                    <Input type="password" placeholder="••••••••" {...field} />
+                                    <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                         />
                     <DialogFooter>
-                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                        <Button type="submit">Redefinir Senha</Button>
+                        <DialogClose asChild><Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button></DialogClose>
+                        <Button type="submit" disabled={isSubmitting}>
+                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Redefinir Senha
+                        </Button>
                     </DialogFooter>
                 </form>
             </Form>

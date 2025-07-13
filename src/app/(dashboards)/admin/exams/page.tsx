@@ -1,18 +1,16 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FileText, PlusCircle, CheckCircle, Clock, XCircle, MoreVertical, BarChart2, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-
-const exams = {
-  active: [],
-  unavailable: [],
-  notLaunched: [],
-};
+import { getExams } from '@/services/exams';
+import type { Exam } from '@/types';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const getStatusIcon = (status: string) => {
     switch(status) {
@@ -23,8 +21,26 @@ const getStatusIcon = (status: string) => {
     }
 }
 
+const getStatusInfo = (exam: Exam): { text: 'Ativa' | 'Indisponível' | 'Não Lançada', variant: 'default' | 'destructive' | 'secondary' } => {
+    const now = new Date();
+    if (exam.status === 'notLaunched') {
+        return { text: 'Não Lançada', variant: 'secondary' };
+    }
+    if (now >= exam.availability.from && now <= exam.availability.to) {
+        return { text: 'Ativa', variant: 'default' };
+    }
+    return { text: 'Indisponível', variant: 'destructive' };
+}
 
-export default function ExamsPage() {
+export default async function ExamsPage() {
+  const allExams = await getExams();
+
+  const exams = {
+    active: allExams.filter(e => getStatusInfo(e).text === 'Ativa'),
+    unavailable: allExams.filter(e => getStatusInfo(e).text === 'Indisponível'),
+    notLaunched: allExams.filter(e => getStatusInfo(e).text === 'Não Lançada'),
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -74,7 +90,7 @@ export default function ExamsPage() {
   );
 }
 
-function ExamTable({ exams }: { exams: { id: string, title: string, classes: string[], status: string, endDate: string }[] }) {
+function ExamTable({ exams }: { exams: Exam[] }) {
     if (exams.length === 0) {
         return <div className="text-center text-muted-foreground py-16">Nenhuma avaliação encontrada nesta categoria.</div>
     }
@@ -92,45 +108,48 @@ function ExamTable({ exams }: { exams: { id: string, title: string, classes: str
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {exams.map((exam) => (
-                    <TableRow key={exam.id}>
-                        <TableCell className="font-medium">{exam.title}</TableCell>
-                        <TableCell>
-                            <Badge variant={exam.status === 'Ativa' ? 'default' : exam.status === 'Indisponível' ? 'destructive' : 'secondary'} className="flex items-center gap-2 w-fit">
-                                {getStatusIcon(exam.status)}
-                                {exam.status}
-                            </Badge>
-                        </TableCell>
-                        <TableCell>{exam.classes.join(', ') || '-'}</TableCell>
-                        <TableCell>{exam.endDate}</TableCell>
-                        <TableCell className="text-right">
-                           <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0" disabled={exam.status === 'Não Lançada'}>
-                                    <span className="sr-only">Abrir menu</span>
-                                    <MoreVertical className="h-4 w-4" />
-                                </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem asChild>
-                                    <Link href={`/admin/exams/${exam.id}/results`} className="flex items-center w-full cursor-pointer">
-                                      <BarChart2 className="mr-2 h-4 w-4" />
-                                      Ver Resultados
-                                    </Link>
-                                  </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    Editar
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600">
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Excluir
-                                </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                ))}
+                {exams.map((exam) => {
+                    const status = getStatusInfo(exam);
+                    return (
+                        <TableRow key={exam.id}>
+                            <TableCell className="font-medium">{exam.title}</TableCell>
+                            <TableCell>
+                                <Badge variant={status.variant} className="flex items-center gap-2 w-fit">
+                                    {getStatusIcon(status.text)}
+                                    {status.text}
+                                </Badge>
+                            </TableCell>
+                            <TableCell>{exam.targetClasses.join(', ') || '-'}</TableCell>
+                            <TableCell>{format(exam.availability.to, 'dd/MM/yyyy', { locale: ptBR })}</TableCell>
+                            <TableCell className="text-right">
+                            <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="h-8 w-8 p-0" disabled={exam.status === 'notLaunched'}>
+                                        <span className="sr-only">Abrir menu</span>
+                                        <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/admin/exams/${exam.id}/results`} className="flex items-center w-full cursor-pointer">
+                                        <BarChart2 className="mr-2 h-4 w-4" />
+                                        Ver Resultados
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem disabled>
+                                        <Pencil className="mr-2 h-4 w-4" />
+                                        Editar
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem className="text-red-600" disabled>
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Excluir
+                                    </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    )
+                })}
             </TableBody>
             </Table>
         </div>

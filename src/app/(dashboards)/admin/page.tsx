@@ -3,10 +3,14 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, BarChartBig, PlusCircle, MessageSquare, FileText, Building, School2, PenSquare } from 'lucide-react';
+import { Users, BookOpen, MessageSquare, Building, School2, PenSquare, FileText, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { District, Class } from '@/types';
+import { getDistricts as fetchDistricts } from '@/services/districts';
+import { getClassesByDistrict } from '@/services/classes';
+
 
 const adminCards = [
     {
@@ -53,25 +57,49 @@ const adminCards = [
     }
 ];
 
-const districtData: Record<string, any> = {};
-
 export default function AdminDashboard() {
+  const [districts, setDistricts] = React.useState<District[]>([]);
+  const [classes, setClasses] = React.useState<Class[]>([]);
   const [selectedDistrict, setSelectedDistrict] = React.useState('');
   const [selectedClass, setSelectedClass] = React.useState('');
+  const [isLoadingDistricts, setIsLoadingDistricts] = React.useState(true);
+  const [isLoadingClasses, setIsLoadingClasses] = React.useState(false);
 
-  const handleDistrictChange = (districtId: string) => {
+  React.useEffect(() => {
+    async function loadDistricts() {
+      try {
+        const data = await fetchDistricts();
+        setDistricts(data);
+      } catch (error) {
+        console.error("Failed to fetch districts", error);
+      } finally {
+        setIsLoadingDistricts(false);
+      }
+    }
+    loadDistricts();
+  }, []);
+
+  const handleDistrictChange = async (districtId: string) => {
     setSelectedDistrict(districtId);
-    setSelectedClass(''); // Reseta a turma ao trocar de distrito
+    setSelectedClass(''); 
+    setIsLoadingClasses(true);
+    try {
+        const data = await getClassesByDistrict(districtId);
+        setClasses(data);
+    } catch (error) {
+        console.error("Failed to fetch classes", error);
+        setClasses([]);
+    } finally {
+        setIsLoadingClasses(false);
+    }
   }
+
+  const chatId = selectedDistrict && selectedClass ? `${selectedDistrict}_${selectedClass}` : null;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Super-Administrador</h1>
-        <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Criar Novo Recurso
-        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -104,24 +132,27 @@ export default function AdminDashboard() {
             </div>
             <div className="flex items-center gap-2">
                 <div className="w-full max-w-xs">
-                    <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
+                    <Select value={selectedDistrict} onValueChange={handleDistrictChange} disabled={isLoadingDistricts}>
                         <SelectTrigger>
-                        <SelectValue placeholder="Selecione um distrito" />
+                        <SelectValue placeholder={isLoadingDistricts ? "Carregando..." : "Selecione um distrito"} />
                         </SelectTrigger>
                         <SelectContent>
-                            {Object.entries(districtData).map(([id, data]) => (
-                                <SelectItem key={id} value={id}>{data.name}</SelectItem>
+                            {districts.map((data) => (
+                                <SelectItem key={data.id} value={data.id}>{data.name}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="w-full max-w-xs">
-                    <Select value={selectedClass} onValueChange={setSelectedClass} disabled={!selectedDistrict}>
+                    <Select value={selectedClass} onValueChange={setSelectedClass} disabled={!selectedDistrict || isLoadingClasses}>
                         <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma turma" />
+                            <div className="flex items-center gap-2">
+                                {isLoadingClasses && <Loader2 className="h-4 w-4 animate-spin" />}
+                                <SelectValue placeholder={isLoadingClasses ? "Carregando..." : "Selecione uma turma"} />
+                            </div>
                         </SelectTrigger>
                         <SelectContent>
-                             {selectedDistrict && districtData[selectedDistrict as keyof typeof districtData].classes.map((cls:any) => (
+                             {classes.map((cls:any) => (
                                 <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
                              ))}
                         </SelectContent>
@@ -132,7 +163,13 @@ export default function AdminDashboard() {
           <CardDescription>Selecione um distrito e uma turma para visualizar a comunicação em tempo real.</CardDescription>
         </CardHeader>
         <CardContent>
-            <ChatInterface />
+            {chatId ? (
+                <ChatInterface chatId={chatId} />
+            ) : (
+                <div className="flex h-full min-h-[400px] items-center justify-center text-muted-foreground">
+                    <p>Selecione um distrito e uma turma para carregar o chat.</p>
+                </div>
+            )}
         </CardContent>
       </Card>
     </div>
