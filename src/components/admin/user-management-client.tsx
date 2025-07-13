@@ -247,10 +247,13 @@ export function UserManagementClient({
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
     const roleMatch = roleFilter === 'all' || user.role === roleFilter;
 
-    if (userRole === 'Diretora Social' || userRole === 'Secretário' || userRole === 'Diretor') {
-        return districtMatch && (user.role === 'Professor' || user.role === 'Aluno');
+    // Se o usuário logado não for Super-Admin, aplicamos o filtro extra de cargo.
+    if (userRole !== 'Super-Administrador') {
+        const allowedRoles = ['Professor', 'Aluno'];
+        return districtMatch && allowedRoles.includes(user.role);
     }
-
+    
+    // Se for Super-Admin, apenas os filtros de select são aplicados.
     return districtMatch && roleMatch;
   });
   
@@ -290,7 +293,7 @@ export function UserManagementClient({
                         ))}
                     </SelectContent>
                 </Select>
-                {!canOnlyResetPassword && (
+                {!canOnlyResetPassword && userRole === 'Super-Administrador' && (
                     <Select value={roleFilter} onValueChange={setRoleFilter}>
                         <SelectTrigger className="w-full sm:w-[180px]">
                             <SelectValue placeholder="Filtrar por cargo..." />
