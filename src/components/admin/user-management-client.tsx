@@ -38,10 +38,14 @@ import { Separator } from '@/components/ui/separator';
 import type { User, District, Class } from '@/types';
 import { addUser, deleteUser, resetUserPassword, updateUser } from '@/services/users';
 
+type CurrentUserRole = 'Super-Administrador' | 'Diretora Social';
+
 interface UserManagementClientProps {
   initialUsers: User[];
   availableDistricts: District[];
   availableClasses: Class[];
+  userRole?: CurrentUserRole;
+  availableRoles?: string[];
 }
 
 const userFormSchema = z.object({
@@ -59,7 +63,6 @@ const userFormSchema = z.object({
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    // Only validate password on creation
     if (data.id) return true; 
     if (!data.password || data.password.length < 8) {
         return false;
@@ -98,9 +101,15 @@ const passwordFormSchema = z.object({
 
 type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
-const availableRoles = ['Super-Administrador', 'Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
+const defaultRoles = ['Super-Administrador', 'Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno', 'Editor', 'Diretora Social'];
 
-export function UserManagementClient({ initialUsers, availableDistricts, availableClasses }: UserManagementClientProps) {
+export function UserManagementClient({ 
+    initialUsers, 
+    availableDistricts, 
+    availableClasses,
+    userRole = 'Super-Administrador',
+    availableRoles = defaultRoles
+}: UserManagementClientProps) {
   const [users, setUsers] = React.useState<User[]>(initialUsers);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
@@ -322,11 +331,15 @@ export function UserManagementClient({ initialUsers, availableDistricts, availab
                           <KeyRound className="mr-2 h-4 w-4" />
                           Redefinir Senha
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Excluir
-                        </DropdownMenuItem>
+                        {userRole === 'Super-Administrador' && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Excluir
+                                </DropdownMenuItem>
+                            </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

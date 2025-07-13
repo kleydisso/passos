@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { getDistricts } from '@/services/districts';
 import { getClasses } from '@/services/classes';
+import { getExams } from '@/services/exams';
 import { StudentPerformanceClient } from '@/components/social-director/student-performance-client';
 
 export default async function SocialDirectorStudentsPage() {
-  const [districtsData, classesData] = await Promise.all([
+  const [districtsData, classesData, examsData] = await Promise.all([
     getDistricts(),
-    getClasses()
+    getClasses(),
+    getExams(),
   ]);
 
   const classesByDistrict: Record<string, any[]> = {};
@@ -23,7 +25,7 @@ export default async function SocialDirectorStudentsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/social-director" passHref>
+        <Link href="/social-director">
           <Button variant="outline" size="icon" aria-label="Voltar para o painel">
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -37,6 +39,7 @@ export default async function SocialDirectorStudentsPage() {
       <StudentPerformanceClient
         districts={districtsData}
         classesByDistrict={classesByDistrict}
+        exams={examsData}
       />
     </div>
   );

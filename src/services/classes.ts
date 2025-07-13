@@ -17,7 +17,6 @@ export async function getClasses(): Promise<Class[]> {
   const snapshot = await getDocs(classesCollection);
   const classes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Class));
   
-  // Anexar contagem de alunos a cada turma
   const classesWithStudentCount = await Promise.all(classes.map(async (cls) => {
       const studentCount = await getStudentCount(cls.id);
       return { ...cls, studentCount };
@@ -28,6 +27,7 @@ export async function getClasses(): Promise<Class[]> {
 
 
 export async function getClassesByDistrict(districtId: string): Promise<Class[]> {
+    if (!districtId) return [];
     const q = query(classesCollection, where('districtId', '==', districtId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Class));

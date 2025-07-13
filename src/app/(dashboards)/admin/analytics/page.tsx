@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts';
 import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import type { District, Class } from '@/types';
-import { getDistricts, getClassesByDistrict } from '@/services/classes';
+import { getDistricts as fetchDistricts } from '@/services/districts';
+import { getClassesByDistrict } from '@/services/classes';
 import { getPerformanceData } from '@/services/grades';
 
 const chartConfig: ChartConfig = {
@@ -41,16 +42,16 @@ export default function AnalyticsPage() {
 
   React.useEffect(() => {
     async function fetchData() {
-      // TODO: Substituir por chamada real a `getDistricts()`
-      const fetchedDistricts: District[] = (await (await fetch('/api/districts')).json()).districts;
-      const fetchedData = await getPerformanceData('geral');
+      setIsLoading(true);
+      const [fetchedDistricts, fetchedData] = await Promise.all([
+        fetchDistricts(),
+        getPerformanceData('geral')
+      ]);
       setDistricts(fetchedDistricts);
       setPerformanceData(fetchedData);
       setIsLoading(false);
     }
-    // fetchData();
-    // Temporariamente desativado para evitar chamadas de API inexistentes
-    setIsLoading(false);
+    fetchData();
   }, []);
   
   const handleDistrictChange = async (districtId: string) => {
@@ -62,10 +63,11 @@ export default function AnalyticsPage() {
         const data = await getPerformanceData('geral');
         setPerformanceData(data);
     } else {
-        // TODO: Substituir por chamada real
-        const fetchedClasses: Class[] = (await (await fetch(`/api/districts/${districtId}/classes`)).json()).classes;
+        const [fetchedClasses, data] = await Promise.all([
+            getClassesByDistrict(districtId),
+            getPerformanceData(districtId)
+        ]);
         setClasses(fetchedClasses);
-        const data = await getPerformanceData(districtId);
         setPerformanceData(data);
     }
     setIsChartLoading(false);
@@ -90,7 +92,7 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-            <Link href="/admin" passHref>
+            <Link href="/admin">
                 <Button variant="outline" size="icon" aria-label="Voltar para o painel">
                     <ArrowLeft className="h-4 w-4" />
                 </Button>

@@ -39,6 +39,7 @@ const adminLinks = [
 
 const socialDirectorLinks = [
     { href: '/social-director', label: 'Painel', icon: LayoutDashboard },
+    { href: '/social-director/users', label: 'Usuários', icon: Users },
     { href: '/social-director/students', label: 'Alunos', icon: Users },
     { href: '/admin/analytics', label: 'Análises', icon: BarChart },
     { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
@@ -60,19 +61,28 @@ const roleNames: { [key:string]: string } = {
     'social-director': 'Dir. Social',
 };
 
-
 const getRoleFromPath = (path: string) => {
-    if (path.startsWith('/admin')) return 'admin';
-    if (path.startsWith('/teacher')) return 'teacher';
-    if (path.startsWith('/student')) return 'student';
-    if (path.startsWith('/social-director')) return 'social-director';
-    // Fallback for shared pages like /grades or /admin/analytics
-    // A better approach would be needed for a real app, but this solves the visual jump.
+    const segments = path.split('/').filter(Boolean);
+    if (segments.length > 0) {
+        switch (segments[0]) {
+            case 'admin': return 'admin';
+            case 'teacher': return 'teacher';
+            case 'student': return 'student';
+            case 'social-director': return 'social-director';
+            default: break;
+        }
+    }
+    // Fallback for shared pages, trying to infer from previous page.
     if (typeof window !== 'undefined' && document.referrer) {
         const referrerPath = new URL(document.referrer).pathname;
-        if (referrerPath.startsWith('/admin')) return 'admin';
-        if (referrerPath.startsWith('/social-director')) return 'social-director';
-        if (referrerPath.startsWith('/teacher')) return 'teacher';
+        const referrerSegments = referrerPath.split('/').filter(Boolean);
+        if (referrerSegments.length > 0) {
+             switch (referrerSegments[0]) {
+                case 'admin': return 'admin';
+                case 'social-director': return 'social-director';
+                case 'teacher': return 'teacher';
+            }
+        }
     }
     // Default if no referrer is available or doesn't match
     return 'student';

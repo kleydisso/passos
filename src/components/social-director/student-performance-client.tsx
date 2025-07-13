@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { Search, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import type { District, Class } from '@/types';
+import type { District, Class, Exam } from '@/types';
 import { getStudentsByClassWithGrades } from '@/services/grades';
 
 // --- TIPOS ---
@@ -19,6 +19,7 @@ type StudentWithGrade = { id: string; name: string; grade: string | null };
 interface StudentPerformanceClientProps {
   districts: District[];
   classesByDistrict: Record<string, Class[]>;
+  exams: Exam[];
 }
 
 const getGradeStatus = (grade: string | null): { text: string, variant: "default" | "secondary" | "destructive" } => {
@@ -32,13 +33,14 @@ const getGradeStatus = (grade: string | null): { text: string, variant: "default
 export function StudentPerformanceClient({
   districts,
   classesByDistrict,
+  exams,
 }: StudentPerformanceClientProps) {
   const [selectedDistrict, setSelectedDistrict] = React.useState<string>('');
   const [selectedClass, setSelectedClass] = React.useState<string>('');
   const [students, setStudents] = React.useState<StudentWithGrade[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [isLoadingStudents, setIsLoadingStudents] = React.useState(false);
-  const [selectedExam, setSelectedExam] = React.useState('mock-exam-1'); // Simulação de seletor de prova
+  const [selectedExam, setSelectedExam] = React.useState<string>('');
 
   const { toast } = useToast();
 
@@ -48,12 +50,26 @@ export function StudentPerformanceClient({
     setStudents([]);
   };
 
-  const handleClassChange = async (classId: string) => {
+  const handleClassChange = (classId: string) => {
     if (!classId) return;
     setSelectedClass(classId);
+    if (selectedExam) {
+        fetchStudentData(classId, selectedExam);
+    }
+  };
+  
+  const handleExamChange = (examId: string) => {
+    if (!examId) return;
+    setSelectedExam(examId);
+    if (selectedClass) {
+        fetchStudentData(selectedClass, examId);
+    }
+  }
+
+  const fetchStudentData = async (classId: string, examId: string) => {
     setIsLoadingStudents(true);
     try {
-        const fetchedStudents = await getStudentsByClassWithGrades(classId, selectedExam);
+        const fetchedStudents = await getStudentsByClassWithGrades(classId, examId);
         setStudents(fetchedStudents);
     } catch (error) {
         toast({ title: "Erro", description: "Não foi possível carregar os alunos.", variant: "destructive" });
@@ -70,39 +86,51 @@ export function StudentPerformanceClient({
     <Card>
       <CardHeader>
         <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
-                <SelectTrigger>
-                <SelectValue placeholder="Selecione um Distrito" />
-                </SelectTrigger>
-                <SelectContent>
-                {districts.map(d => (
-                    <SelectItem key={d.id} value={d.id}>
-                    {d.name}
-                    </SelectItem>
-                ))}
-                </SelectContent>
-            </Select>
-            <Select value={selectedClass} onValueChange={handleClassChange} disabled={!selectedDistrict}>
-                <SelectTrigger>
-                <SelectValue placeholder="Selecione uma Turma" />
-                </SelectTrigger>
-                <SelectContent>
-                {(classesByDistrict[selectedDistrict] || []).map(c => (
-                    <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                    </SelectItem>
-                ))}
-                </SelectContent>
-            </Select>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Select value={selectedDistrict} onValueChange={handleDistrictChange}>
+                  <SelectTrigger>
+                  <SelectValue placeholder="1. Selecione um Distrito" />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {districts.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                      {d.name}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
+              <Select value={selectedClass} onValueChange={handleClassChange} disabled={!selectedDistrict}>
+                  <SelectTrigger>
+                  <SelectValue placeholder="2. Selecione uma Turma" />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {(classesByDistrict[selectedDistrict] || []).map(c => (
+                      <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
+               <Select value={selectedExam} onValueChange={handleExamChange} disabled={!selectedClass}>
+                  <SelectTrigger>
+                  <SelectValue placeholder="3. Selecione uma Avaliação" />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {exams.map(e => (
+                      <SelectItem key={e.id} value={e.id}>
+                      {e.title}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
             </div>
             <CardDescription>
-                Selecione um distrito e uma turma para ver o desempenho dos alunos. Os resultados são baseados na avaliação selecionada.
+                Selecione um distrito, uma turma e uma avaliação para ver o desempenho dos alunos.
             </CardDescription>
         </div>
       </CardHeader>
       <CardContent>
-        {selectedClass ? (
+        {selectedClass && selectedExam ? (
           <>
             <div className="flex items-center justify-between mb-4 gap-4">
                 <div className="relative flex-grow">
@@ -113,10 +141,6 @@ export function StudentPerformanceClient({
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
                     />
-                </div>
-                {/* Em um app real, aqui teria um seletor para as avaliações disponíveis */}
-                <div className='text-sm text-muted-foreground whitespace-nowrap'>
-                    Exibindo resultados da: <span className='font-semibold text-foreground'>Prova de Matemática</span>
                 </div>
             </div>
             <div className="rounded-md border">
@@ -169,7 +193,7 @@ export function StudentPerformanceClient({
           </>
         ) : (
             <div className="text-center py-12 text-muted-foreground">
-                <p>Selecione um distrito e uma turma para ver a lista de alunos.</p>
+                <p>Por favor, selecione um distrito, turma e avaliação para ver a lista de alunos.</p>
             </div>
         )}
       </CardContent>
