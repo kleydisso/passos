@@ -150,12 +150,7 @@ export function LoginForm() {
         }
 
         const usersRef = collection(db, 'users');
-        const q = query(
-            usersRef,
-            where('email', '==', email),
-            where('status', '==', 'active'),
-            limit(1)
-        );
+        const q = query(usersRef, where('email', '==', email), limit(1));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
@@ -164,24 +159,14 @@ export function LoginForm() {
                 title: 'Usuário não encontrado',
                 description: 'Seu e-mail do Google não está cadastrado ou está inativo na plataforma.',
             });
-            setIsLoading(false);
+             setIsLoading(false);
             return;
         }
-
-        const userDoc = querySnapshot.docs[0];
-        const userData = userDoc.data();
-        const authResponse: AuthResponse = {
-            success: true,
-            role: userData.role,
-            userId: userDoc.id,
-            name: userData.name,
-        };
         
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('userId', authResponse.userId || '');
-        }
-        const dashboardLink = getDashboardLink(authResponse.role?.toLowerCase().replace(' ', '-') || '');
-        router.push(dashboardLink);
+        const userDoc = querySnapshot.docs[0];
+        // Após o sucesso do login, redirecione para a página de confirmação
+        // que cuidará da lógica de busca de dados e redirecionamento final.
+        router.push(`/login/confirm?username=${userDoc.data().username}`);
 
     } catch (error: any) {
         if (error.code === 'auth/popup-closed-by-user') {
