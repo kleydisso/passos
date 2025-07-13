@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
     ? classes.find(c => c.id === selectedClass)?.name || 'Turma'
     : districts.find(d => d.id === selectedDistrict)?.name || 'Visão Geral';
 
-  const hasData = performanceData.length > 0;
+  const hasData = performanceData.length > 0 && performanceData.some(p => p.value > 0);
 
   return (
     <div className="space-y-6">

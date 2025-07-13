@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { usePathname } from 'next/navigation';
@@ -73,15 +74,20 @@ const getRoleFromPath = (path: string) => {
         }
     }
     // Fallback for shared pages, trying to infer from previous page.
+    // This is a client-side only solution for hydration safety.
     if (typeof window !== 'undefined' && document.referrer) {
-        const referrerPath = new URL(document.referrer).pathname;
-        const referrerSegments = referrerPath.split('/').filter(Boolean);
-        if (referrerSegments.length > 0) {
-             switch (referrerSegments[0]) {
-                case 'admin': return 'admin';
-                case 'social-director': return 'social-director';
-                case 'teacher': return 'teacher';
+        try {
+            const referrerPath = new URL(document.referrer).pathname;
+            const referrerSegments = referrerPath.split('/').filter(Boolean);
+            if (referrerSegments.length > 0) {
+                 switch (referrerSegments[0]) {
+                    case 'admin': return 'admin';
+                    case 'social-director': return 'social-director';
+                    case 'teacher': return 'teacher';
+                }
             }
+        } catch (e) {
+            // Invalid URL in referrer, ignore.
         }
     }
     // Default if no referrer is available or doesn't match
