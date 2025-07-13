@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CheckCircle, Clock, XCircle, MoreVertical, BarChart2, Pencil, Trash2, Rocket, Eye } from 'lucide-react';
+import { CheckCircle, Clock, XCircle, MoreVertical, BarChart2, Pencil, Trash2, Rocket, Eye, PowerOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import {
@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { launchExam, deleteExam } from '@/services/exams';
+import { launchExam, deleteExam, deactivateExam } from '@/services/exams';
 import type { Exam } from '@/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -40,7 +40,7 @@ const getStatusInfo = (exam: Exam): { text: 'Ativa' | 'Indisponível' | 'Não La
     if (exam.status === 'notLaunched') {
         return { text: 'Não Lançada', variant: 'secondary' };
     }
-    if (now >= exam.availability.from && now <= exam.availability.to) {
+    if (now >= exam.availability.from && now <= exam.availability.to && exam.status !== 'unavailable') {
         return { text: 'Ativa', variant: 'default' };
     }
     return { text: 'Indisponível', variant: 'destructive' };
@@ -62,6 +62,16 @@ export function ExamsClient({ initialExams }: { initialExams: Exam[] }) {
             toast({ title: 'Erro', description: 'Não foi possível lançar o exame.', variant: 'destructive' });
         }
     };
+
+    const handleDeactivate = async (examId: string) => {
+        try {
+            await deactivateExam(examId);
+            setExams(prev => prev.map(e => e.id === examId ? { ...e, status: 'unavailable' } : e));
+            toast({ title: 'Exame Desativado!', description: 'O exame foi movido para indisponíveis.' });
+        } catch (error) {
+            toast({ title: 'Erro', description: 'Não foi possível desativar o exame.', variant: 'destructive' });
+        }
+    }
 
     const handleDelete = async () => {
         if (!examToDelete) return;
@@ -93,13 +103,13 @@ export function ExamsClient({ initialExams }: { initialExams: Exam[] }) {
                 </TabsList>
             </div>
             <TabsContent value="active" className="p-6 pt-0">
-                <ExamTable exams={examLists.active} onLaunch={handleLaunch} onDelete={setExamToDelete} />
+                <ExamTable exams={examLists.active} onLaunch={handleLaunch} onDelete={setExamToDelete} onDeactivate={handleDeactivate}/>
             </TabsContent>
             <TabsContent value="unavailable" className="p-6 pt-0">
-                <ExamTable exams={examLists.unavailable} onLaunch={handleLaunch} onDelete={setExamToDelete} />
+                <ExamTable exams={examLists.unavailable} onLaunch={handleLaunch} onDelete={setExamToDelete} onDeactivate={handleDeactivate} />
             </TabsContent>
             <TabsContent value="notLaunched" className="p-6 pt-0">
-                <ExamTable exams={examLists.notLaunched} onLaunch={handleLaunch} onDelete={setExamToDelete} />
+                <ExamTable exams={examLists.notLaunched} onLaunch={handleLaunch} onDelete={setExamToDelete} onDeactivate={handleDeactivate} />
             </TabsContent>
         </Tabs>
 
@@ -121,7 +131,7 @@ export function ExamsClient({ initialExams }: { initialExams: Exam[] }) {
     );
 }
 
-function ExamTable({ exams, onLaunch, onDelete }: { exams: Exam[], onLaunch: (id: string) => void, onDelete: (exam: Exam) => void }) {
+function ExamTable({ exams, onLaunch, onDelete, onDeactivate }: { exams: Exam[], onLaunch: (id: string) => void, onDelete: (exam: Exam) => void, onDeactivate: (id: string) => void }) {
     if (exams.length === 0) {
         return <div className="text-center text-muted-foreground py-16">Nenhum exame encontrado nesta categoria.</div>
     }
@@ -179,6 +189,12 @@ function ExamTable({ exams, onLaunch, onDelete }: { exams: Exam[], onLaunch: (id
                                                 <BarChart2 className="mr-2 h-4 w-4" />
                                                 Ver Resultados
                                             </Link>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {status.text === 'Ativa' && (
+                                         <DropdownMenuItem onClick={() => onDeactivate(exam.id)}>
+                                            <PowerOff className="mr-2 h-4 w-4" />
+                                            Desativar
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuItem disabled>

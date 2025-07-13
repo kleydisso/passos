@@ -72,6 +72,11 @@ export async function launchExam(id: string): Promise<void> {
     await updateDoc(examDoc, { status: 'available' }); 
 }
 
+export async function deactivateExam(id: string): Promise<void> {
+    const examDoc = doc(db, 'exams', id);
+    await updateDoc(examDoc, { status: 'unavailable' }); 
+}
+
 export async function deleteExam(id: string): Promise<void> {
   const examDoc = doc(db, 'exams', id);
   await deleteDoc(examDoc);
