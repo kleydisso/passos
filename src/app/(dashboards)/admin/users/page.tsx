@@ -31,7 +31,7 @@ export default async function AdminUsersPage() {
         initialUsers={usersData} 
         availableDistricts={districtsData} 
         availableClasses={classesData}
-        userRole="Diretor"
+        userRole="Super-Administrador"
       />
     </div>
   );
