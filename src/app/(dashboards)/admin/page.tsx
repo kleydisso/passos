@@ -1,9 +1,10 @@
+
 'use client';
 
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, MessageSquare, Building, School2, PenSquare, FileText, Loader2, BarChart } from 'lucide-react';
+import { Users, BookOpen, MessageSquare, Building, School2, PenSquare, FileText, Loader2, BarChart, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';

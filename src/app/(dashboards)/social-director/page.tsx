@@ -1,10 +1,11 @@
+
 // src/app/(dashboards)/social-director/page.tsx
 'use client';
 
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BarChart, MessageSquare, FileText, Loader2, PenSquare } from 'lucide-react';
+import { Users, BarChart, MessageSquare, FileText, Loader2, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,11 +37,11 @@ const socialDirectorCards = [
         action: "Ver Exames"
     },
      {
-        title: "Lançar Notas",
-        description: "Visualizar e editar as notas dos alunos.",
-        icon: PenSquare,
+        title: "Visualização de Notas",
+        description: "Consultar as notas lançadas para os alunos.",
+        icon: Eye,
         link: "/grades",
-        action: "Gerenciar Notas"
+        action: "Consultar Notas"
     }
 ];
 

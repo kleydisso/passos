@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake } from 'lucide-react';
+import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye } from 'lucide-react';
 
 const studentLinks = [
   { href: '/student', label: 'Painel', icon: LayoutDashboard },
@@ -43,7 +43,7 @@ const socialDirectorLinks = [
     { href: '/social-director/users', label: 'Usuários', icon: Users },
     { href: '/social-director/students', label: 'Alunos', icon: Users },
     { href: '/social-director/analytics', label: 'Análises', icon: BarChart },
-    { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
+    { href: '/grades', label: 'Ver Notas', icon: Eye },
     { href: '/social-director/exams', label: 'Exames', icon: FileText },
 ];
 
