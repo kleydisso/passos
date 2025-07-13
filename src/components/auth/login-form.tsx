@@ -26,7 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   username: z.string().min(2, { message: 'O nome de usuário é obrigatório.' }),
-  password: z.string().min(1, { message: 'A senha é obrigatória.' }), // Simplificado para login de simulação
+  password: z.string().min(1, { message: 'A senha é obrigatória.' }),
 });
 
 export function LoginForm() {
@@ -48,15 +48,22 @@ export function LoginForm() {
         const result = await login(values.username, values.password);
 
         if (result.success && result.role) {
+             if (typeof window !== 'undefined') {
+                localStorage.setItem('userId', result.userId || '');
+             }
+
              switch (result.role) {
                 case 'Super-Administrador':
                     router.push('/admin');
                     break;
-                case 'Secretário':
                 case 'Diretor':
-                case 'Coordenador':
-                case 'Editor':
                     router.push('/admin');
+                    break;
+                case 'Coordenador':
+                     router.push('/admin');
+                    break;
+                case 'Editor':
+                     router.push('/admin');
                     break;
                 case 'Diretora Social':
                     router.push('/social-director');
@@ -68,7 +75,6 @@ export function LoginForm() {
                     router.push('/student');
                     break;
                 default:
-                    // Fallback para painel de aluno
                     router.push('/student');
             }
         } else {

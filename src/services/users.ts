@@ -1,3 +1,4 @@
+
 'use server';
 import { db } from '@/lib/firebase/config';
 import type { User, Teacher } from '@/types';
@@ -8,6 +9,29 @@ const usersCollection = collection(db, 'users');
 export async function getUsers(): Promise<User[]> {
   const snapshot = await getDocs(usersCollection);
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+}
+
+export async function getUserById(id: string): Promise<User | null> {
+    if (id === 'super-admin-id') {
+        return {
+            id: 'super-admin-id',
+            name: 'Super Administrador',
+            username: 'admin',
+            email: 'admin@super.com',
+            role: 'Super-Administrador',
+            district: [],
+            status: 'active'
+        };
+    }
+
+    const userDocRef = doc(db, 'users', id);
+    const userSnap = await getDoc(userDocRef);
+
+    if (userSnap.exists()) {
+        return { id: userSnap.id, ...userSnap.data() } as User;
+    }
+    
+    return null;
 }
 
 export async function getTeachers(): Promise<Teacher[]> {
