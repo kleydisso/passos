@@ -27,7 +27,6 @@ import { getDashboardLink } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase/config';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { AuthResponse } from '@/types';
 
 const formSchema = z.object({
@@ -139,34 +138,16 @@ export function LoginForm() {
         const result = await signInWithPopup(auth, provider);
         const email = result.user.email;
 
-        if (!email) {
-            toast({
+        if (email) {
+            router.push(`/login/confirm?email=${email}`);
+        } else {
+             toast({
                 variant: 'destructive',
                 title: 'Falha no Login com Google',
                 description: 'Não foi possível obter o e-mail da sua conta Google.',
             });
-            setIsLoading(false);
-            return;
-        }
-
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef, where('email', '==', email), limit(1));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            toast({
-                variant: 'destructive',
-                title: 'Usuário não encontrado',
-                description: 'Seu e-mail do Google não está cadastrado ou está inativo na plataforma.',
-            });
              setIsLoading(false);
-            return;
         }
-        
-        const userDoc = querySnapshot.docs[0];
-        // Após o sucesso do login, redirecione para a página de confirmação
-        // que cuidará da lógica de busca de dados e redirecionamento final.
-        router.push(`/login/confirm?username=${userDoc.data().username}`);
 
     } catch (error: any) {
         if (error.code === 'auth/popup-closed-by-user') {

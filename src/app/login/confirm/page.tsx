@@ -1,3 +1,4 @@
+
 // src/app/login/confirm/page.tsx
 'use client';
 
@@ -6,7 +7,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Loader2, User, Briefcase, School, GraduationCap, Building } from 'lucide-react';
-import { getUserByUsername } from '@/services/auth';
+import { getUserByUsername, getUserByEmail } from '@/services/auth';
 import type { User as UserType } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardLink } from '@/lib/utils';
@@ -32,16 +33,23 @@ export default function ConfirmLoginPage() {
     const [districtName, setDistrictName] = React.useState<string | undefined>(undefined);
     const [isLoading, setIsLoading] = React.useState(true);
     const username = searchParams.get('username');
+    const email = searchParams.get('email');
 
     React.useEffect(() => {
-        if (!username) {
+        if (!username && !email) {
             router.push('/login');
             return;
         }
 
         async function fetchUserData() {
             try {
-                const userData = await getUserByUsername(username!);
+                let userData = null;
+                if (username) {
+                    userData = await getUserByUsername(username);
+                } else if (email) {
+                    userData = await getUserByEmail(email);
+                }
+
                 if (userData) {
                     setUser(userData);
                     if (userData.district && userData.district.length > 0) {
@@ -69,7 +77,7 @@ export default function ConfirmLoginPage() {
         }
 
         fetchUserData();
-    }, [username, router, toast]);
+    }, [username, email, router, toast]);
 
     const handleConfirm = () => {
         if (user) {

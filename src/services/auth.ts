@@ -95,3 +95,31 @@ export async function getUserByUsername(username: string): Promise<User | null> 
         return null;
     }
 }
+
+/**
+ * Busca um usuário pelo e-mail para o fluxo de confirmação.
+ * @param email O e-mail do usuário.
+ * @returns Os dados do usuário ou null se não encontrado.
+ */
+export async function getUserByEmail(email: string): Promise<User | null> {
+    try {
+        const usersRef = collection(db, 'users');
+        const q = query(
+            usersRef,
+            where('email', '==', email),
+            where('status', '==', 'active'),
+            limit(1)
+        );
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            return null;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        return { id: userDoc.id, ...userDoc.data() } as User;
+    } catch (error) {
+        console.error("Erro ao buscar usuário pelo e-mail:", error);
+        return null;
+    }
+}
