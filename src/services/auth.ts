@@ -1,10 +1,9 @@
 
 'use server';
 
-import { db, auth } from '@/lib/firebase/config';
+import { db } from '@/lib/firebase/config';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { AuthResponse, User } from '@/types';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 /**
  * Autentica um usuário.
@@ -95,49 +94,4 @@ export async function getUserByUsername(username: string): Promise<User | null> 
         console.error("Erro ao buscar usuário pelo username:", error);
         return null;
     }
-}
-
-/**
- * Inicia o fluxo de login com o Google e verifica o usuário no Firestore.
- * @returns Um objeto com o status de sucesso e o cargo do usuário ou uma mensagem de erro.
- */
-export async function signInWithGoogle(): Promise<AuthResponse> {
-  const provider = new GoogleAuthProvider();
-  try {
-    const result = await signInWithPopup(auth, provider);
-    const email = result.user.email;
-    
-    if (!email) {
-      return { success: false, error: "Não foi possível obter o e-mail da conta Google." };
-    }
-
-    const usersRef = collection(db, 'users');
-    const q = query(
-      usersRef,
-      where('email', '==', email),
-      where('status', '==', 'active'),
-      limit(1)
-    );
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-      return { success: false, error: 'Este e-mail do Google não está cadastrado ou está inativo na plataforma.' };
-    }
-
-    const userDoc = querySnapshot.docs[0];
-    const userData = userDoc.data();
-
-    return {
-      success: true,
-      role: userData.role,
-      userId: userDoc.id,
-      name: userData.name,
-    };
-  } catch (error: any) {
-    console.error("Erro no login com Google:", error);
-    if (error.code === 'auth/popup-closed-by-user') {
-        return { success: false, error: "A janela de login foi fechada. Tente novamente."};
-    }
-    return { success: false, error: "Ocorreu um erro durante o login com o Google." };
-  }
 }

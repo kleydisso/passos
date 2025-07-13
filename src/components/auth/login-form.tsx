@@ -21,10 +21,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Loader2, AtSign } from 'lucide-react';
-import { login, getUserByUsername, signInWithGoogle } from '@/services/auth';
+import { login, getUserByUsername } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardLink } from '@/lib/utils';
 import { Separator } from '../ui/separator';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import type { AuthResponse } from '@/types';
 
 const formSchema = z.object({
   username: z.string().min(2, { message: 'O nome de usuário é obrigatório.' }),
@@ -126,27 +130,69 @@ export function LoginForm() {
 
   const handleGmailLogin = async () => {
     setIsLoading(true);
+    const provider = new GoogleAuthProvider();
     try {
-        const result = await signInWithGoogle();
-        if (result.success && result.role) {
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('userId', result.userId || '');
-            }
-            const dashboardLink = getDashboardLink(result.role.toLowerCase().replace(' ', '-'));
-            router.push(dashboardLink);
-        } else {
+        const result = await signInWithPopup(auth, provider);
+        const email = result.user.email;
+
+        if (!email) {
             toast({
                 variant: 'destructive',
                 title: 'Falha no Login com Google',
-                description: result.error || 'Não foi possível autenticar com o Google.',
+                description: 'Não foi possível obter o e-mail da sua conta Google.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
+        const usersRef = collection(db, 'users');
+        const q = query(
+            usersRef,
+            where('email', '==', email),
+            where('status', '==', 'active'),
+            limit(1)
+        );
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Usuário não encontrado',
+                description: 'Seu e-mail do Google não está cadastrado ou está inativo na plataforma.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        const userData = userDoc.data();
+        const authResponse: AuthResponse = {
+            success: true,
+            role: userData.role,
+            userId: userDoc.id,
+            name: userData.name,
+        };
+        
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('userId', authResponse.userId || '');
+        }
+        const dashboardLink = getDashboardLink(authResponse.role?.toLowerCase().replace(' ', '-') || '');
+        router.push(dashboardLink);
+
+    } catch (error: any) {
+        if (error.code === 'auth/popup-closed-by-user') {
+            toast({
+                variant: 'default',
+                title: 'Login Cancelado',
+                description: 'A janela de login com o Google foi fechada.',
+            });
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Erro no Login com Google',
+                description: 'Ocorreu um erro inesperado. Tente novamente.',
             });
         }
-    } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Erro Inesperado',
-            description: 'Ocorreu um erro durante o login com o Google.',
-        });
     } finally {
         setIsLoading(false);
     }
