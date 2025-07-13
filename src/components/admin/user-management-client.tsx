@@ -157,6 +157,7 @@ export function UserManagementClient({
       password: '',
       confirmPassword: '',
       status: user.status === 'active',
+      isCommunityLogin: false, // Reset community login on edit
     });
     setIsModalOpen(true);
   };
@@ -254,18 +255,14 @@ export function UserManagementClient({
   const filteredUsers = users.filter(user => {
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
     const roleMatch = roleFilter === 'all' || user.role === roleFilter;
-
-    // Se o usuário logado não for Super-Admin, aplicamos o filtro extra de cargo.
-    if (userRole !== 'Super-Administrador') {
-        const allowedRoles = ['Professor', 'Aluno'];
-        // Se o roleFilter não for 'all', também o aplicamos.
-        if (roleFilter !== 'all') {
-            return districtMatch && allowedRoles.includes(user.role) && user.role === roleFilter;
-        }
-        return districtMatch && allowedRoles.includes(user.role);
-    }
     
-    // Se for Super-Admin, apenas os filtros de select são aplicados.
+    // Se o userRole não for 'Super-Administrador', filtramos para apenas 'Professor' e 'Aluno'
+    if (userRole !== 'Super-Administrador' && user.role !== 'Super-Administrador') {
+      const allowedRoles = ['Professor', 'Aluno'];
+      return districtMatch && roleMatch && allowedRoles.includes(user.role);
+    }
+
+    // Se o userRole for 'Super-Administrador', aplicamos apenas os filtros de select
     return districtMatch && roleMatch;
   });
   
@@ -378,7 +375,7 @@ export function UserManagementClient({
                                 Redefinir Senha
                             </DropdownMenuItem>
                          )}
-                        {canDelete && (
+                        {canDelete && user.role !== 'Super-Administrador' && (
                             <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => setUserToDelete(user.id)} className="text-red-500 focus:text-red-500">
@@ -459,7 +456,7 @@ export function UserManagementClient({
                                     )}
                                 />
 
-                                {watchRole !== 'Super-Administrador' && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && (
+                                {!isEditing && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && (
                                      <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isCommunityLogin', true)}>
                                         <AtSign className="mr-2 h-4 w-4" />
                                         Continuar com @Community
