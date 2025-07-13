@@ -48,7 +48,7 @@ const userFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
   username: z.string().min(3, { message: 'O nome de usuário é obrigatório.' }).regex(/^[a-z0-9_.]+$/, 'Use apenas letras minúsculas, números, pontos e underscores.'),
-  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
+  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }).optional().or(z.literal('')),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.array(z.string()),
   classId: z.string().optional(),
@@ -190,7 +190,7 @@ export function UserManagementClient({ initialUsers, availableDistricts, availab
         const userData: Omit<User, 'id'> = {
             name: values.name,
             username: values.username,
-            email: values.email,
+            email: values.email || undefined,
             role: values.role,
             district: values.role === 'Super-Administrador' ? [] : values.district,
             status: values.status ? 'active' : 'inactive',
@@ -295,7 +295,7 @@ export function UserManagementClient({ initialUsers, availableDistricts, availab
                   <TableCell className="font-medium">
                     <div className="flex flex-col">
                         <span>{user.name}</span>
-                        <span className="text-xs text-muted-foreground">{user.email}</span>
+                        <span className="text-xs text-muted-foreground">{user.email || 'E-mail não informado'}</span>
                     </div>
                   </TableCell>
                   <TableCell>{user.role}</TableCell>
@@ -368,7 +368,7 @@ export function UserManagementClient({ initialUsers, availableDistricts, availab
                       name="email"
                       render={({ field }) => (
                           <FormItem>
-                          <FormLabel>E-mail</FormLabel>
+                          <FormLabel>E-mail (Opcional)</FormLabel>
                           <FormControl>
                               <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
                           </FormControl>

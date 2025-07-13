@@ -36,7 +36,7 @@ export type User = {
   id: string;
   name: string;
   username: string;
-  email: string;
+  email?: string;
   role: string;
   district: string[]; // Pode ser um ou mais IDs de distrito
   classId?: string;
