@@ -150,20 +150,16 @@ export function LoginForm() {
         }
 
     } catch (error: any) {
-        if (error.code === 'auth/popup-closed-by-user') {
-            toast({
-                variant: 'default',
-                title: 'Login Cancelado',
-                description: 'A janela de login com o Google foi fechada.',
-            });
-        } else {
+        // Apenas mostra o erro se não for o cancelamento pelo usuário
+        if (error.code !== 'auth/popup-closed-by-user') {
              toast({
                 variant: 'destructive',
                 title: 'Erro no Login com Google',
-                description: 'Ocorreu um erro inesperado. Tente novamente.',
+                description: 'Ocorreu um erro inesperado. Por favor, tente novamente.',
             });
         }
     } finally {
+        // Garante que o carregamento pare mesmo se o usuário cancelar
         setIsLoading(false);
     }
   }
