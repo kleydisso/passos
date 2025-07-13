@@ -62,6 +62,7 @@ const directorLinks = [
     { href: '/admin/users', label: 'Professores e Alunos', icon: UserCog },
     { href: '/director/analytics', label: 'Análise de Desempenho', icon: BarChart },
     { href: '/grades', label: 'Visualização de Notas', icon: Eye },
+    { href: '/director/exams', label: 'Avaliações', icon: FileText },
 ];
 
 
