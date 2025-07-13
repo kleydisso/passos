@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, MessageSquare, School2, Eye, Loader2 } from 'lucide-react';
+import { Users, MessageSquare, School2, Eye, Loader2, BarChart } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,6 +34,13 @@ const secretaryCards = [
         icon: Eye,
         link: "/grades",
         action: "Consultar Notas"
+    },
+    {
+        title: "Desempenho das Turmas",
+        description: "Acompanhe o desempenho das turmas do seu distrito.",
+        icon: BarChart,
+        link: "/secretary/analytics",
+        action: "Ver Desempenho"
     },
 ];
 
@@ -82,7 +89,7 @@ export default function SecretaryDashboard() {
         <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Secretário</h1>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {secretaryCards.map((card, index) => (
             <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <CardHeader>

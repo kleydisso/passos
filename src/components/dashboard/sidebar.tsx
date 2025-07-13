@@ -53,6 +53,7 @@ const secretaryLinks = [
     { href: '/secretary', label: 'Painel', icon: LayoutDashboard },
     { href: '/secretary/users', label: 'Usuários', icon: Users },
     { href: '/admin/classes', label: 'Turmas', icon: School2 },
+    { href: '/secretary/analytics', label: 'Desempenho', icon: BarChart },
     { href: '/grades', label: 'Ver Notas', icon: Eye },
 ];
 
