@@ -8,8 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Send, MessageSquare, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { ChatMessage } from '@/types';
-import { sendMessage, getChatMessagesQuery } from '@/services/chat';
-import { onSnapshot, Timestamp } from 'firebase/firestore';
+import { sendMessage } from '@/services/chat';
+import { db } from '@/lib/firebase/config';
+import { collection, query, orderBy, limit, onSnapshot, Timestamp } from 'firebase/firestore';
 
 interface ChatInterfaceProps {
     chatId: string;
@@ -23,6 +24,12 @@ const currentUser = {
     avatar: "https://placehold.co/100x100.png"
 };
 
+// A função de escuta (onSnapshot) deve ser implementada no lado do cliente
+function getChatMessagesQuery(chatId: string) {
+    const chatCollection = collection(db, 'chats', chatId, 'messages');
+    return query(chatCollection, orderBy('timestamp', 'asc'), limit(50));
+}
+
 export function ChatInterface({ chatId }: ChatInterfaceProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = React.useState('');
@@ -33,9 +40,9 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
     if (!chatId) return;
 
     setIsLoading(true);
-    const query = getChatMessagesQuery(chatId);
+    const q = getChatMessagesQuery(chatId);
 
-    const unsubscribe = onSnapshot(query, (snapshot) => {
+    const unsubscribe = onSnapshot(q, (snapshot) => {
         const fetchedMessages: ChatMessage[] = [];
         snapshot.forEach((doc) => {
             const data = doc.data();
