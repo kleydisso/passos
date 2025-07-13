@@ -13,6 +13,8 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { LogOut, LayoutDashboard, MessageSquare, BookOpen, Users, BarChart, Settings, GraduationCap, School, Shield, Building, FileText, School2, PenSquare, HeartHandshake, Eye } from 'lucide-react';
+import * as React from 'react';
+import { getUserById } from '@/services/users';
 
 const studentLinks = [
   { href: '/student', label: 'Painel', icon: LayoutDashboard },
@@ -62,48 +64,47 @@ const roleNames: { [key:string]: string } = {
     'social-director': 'Dir. Social',
 };
 
-const getRoleFromPath = (path: string) => {
-    const segments = path.split('/').filter(Boolean);
-    
-    if (segments.length > 0) {
-        // This is a more direct check for the main role section
-        switch (segments[0]) {
-            case 'admin': return 'admin';
-            case 'teacher': return 'teacher';
-            case 'student': return 'student';
-            case 'social-director': return 'social-director';
-            default: break;
-        }
-    }
-    
-    // Fallback for shared pages, trying to infer from previous page.
-    // This is a client-side only solution for hydration safety.
-    if (typeof window !== 'undefined' && document.referrer) {
-        try {
-            const referrerPath = new URL(document.referrer).pathname;
-            const referrerSegments = referrerPath.split('/').filter(Boolean);
-            if (referrerSegments.length > 0) {
-                 switch (referrerSegments[0]) {
-                    case 'admin': return 'admin';
-                    case 'social-director': return 'social-director';
-                    case 'teacher': return 'teacher';
-                    // Do not return student here, to let the current path take precedence
-                }
-            }
-        } catch (e) {
-            // Invalid URL in referrer, ignore.
-        }
-    }
-    
-    // Default if no referrer is available or doesn't match
-    return 'student';
-};
-
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  // We determine the role based on the URL segment, which is more robust.
-  const role = getRoleFromPath(pathname);
+  const [role, setRole] = React.useState('student');
+
+  React.useEffect(() => {
+    const fetchUserRole = async () => {
+        const storedUserId = localStorage.getItem('userId');
+        if (storedUserId) {
+            const user = await getUserById(storedUserId);
+            if (user) {
+                switch(user.role) {
+                    case 'Super-Administrador':
+                    case 'Diretor':
+                    case 'Coordenador':
+                    case 'Secretário':
+                        setRole('admin');
+                        break;
+                    case 'Diretora Social':
+                        setRole('social-director');
+                        break;
+                    case 'Professor':
+                        setRole('teacher');
+                        break;
+                    case 'Aluno':
+                        setRole('student');
+                        break;
+                    default:
+                        // Fallback to URL-based detection if role is unknown
+                        const pathRole = pathname.split('/')[1];
+                        setRole(pathRole || 'student');
+                }
+            }
+        } else {
+             // Fallback for when there's no user ID
+            const pathRole = pathname.split('/')[1];
+            setRole(pathRole || 'student');
+        }
+    };
+    fetchUserRole();
+  }, [pathname]);
   
   let links;
   switch (role) {
