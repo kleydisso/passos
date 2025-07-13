@@ -44,7 +44,7 @@ const socialDirectorLinks = [
     { href: '/social-director/students', label: 'Alunos', icon: Users },
     { href: '/social-director/analytics', label: 'Análises', icon: BarChart },
     { href: '/grades', label: 'Lançar Notas', icon: PenSquare },
-    { href: '/admin/exams', label: 'Avaliações', icon: FileText },
+    { href: '/social-director/exams', label: 'Exames', icon: FileText },
 ];
 
 
@@ -65,6 +65,17 @@ const roleNames: { [key:string]: string } = {
 const getRoleFromPath = (path: string) => {
     const segments = path.split('/').filter(Boolean);
     
+    if (segments.length > 0) {
+        // This is a more direct check for the main role section
+        switch (segments[0]) {
+            case 'admin': return 'admin';
+            case 'teacher': return 'teacher';
+            case 'student': return 'student';
+            case 'social-director': return 'social-director';
+            default: break;
+        }
+    }
+    
     // Fallback for shared pages, trying to infer from previous page.
     // This is a client-side only solution for hydration safety.
     if (typeof window !== 'undefined' && document.referrer) {
@@ -81,16 +92,6 @@ const getRoleFromPath = (path: string) => {
             }
         } catch (e) {
             // Invalid URL in referrer, ignore.
-        }
-    }
-
-    if (segments.length > 0) {
-        switch (segments[0]) {
-            case 'admin': return 'admin';
-            case 'teacher': return 'teacher';
-            case 'student': return 'student';
-            case 'social-director': return 'social-director';
-            default: break;
         }
     }
     

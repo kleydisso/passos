@@ -50,6 +50,7 @@ export type Alternative = {
 export type Question = {
   id: string;
   questionText: string;
+  points: number;
   alternatives: Alternative[];
   correctAnswer: string; // index da alternativa correta
 };

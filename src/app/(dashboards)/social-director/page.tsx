@@ -29,11 +29,11 @@ const socialDirectorCards = [
         action: "Ver Análises"
     },
     {
-        title: "Gerenciar Avaliações",
-        description: "Criar e gerenciar as provas das turmas.",
+        title: "Gerenciar Exames",
+        description: "Criar e gerenciar os exames avançados.",
         icon: FileText,
-        link: "/admin/exams",
-        action: "Ver Avaliações"
+        link: "/social-director/exams",
+        action: "Ver Exames"
     },
      {
         title: "Lançar Notas",
@@ -100,7 +100,7 @@ export default function SocialDirectorDashboard() {
                     <CardDescription>{card.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-end">
-                    <Link href={card.link} className="w-full">
+                     <Link href={card.link} className="w-full">
                         <Button variant="outline" className="w-full">
                             {card.action}
                         </Button>

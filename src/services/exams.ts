@@ -1,10 +1,19 @@
 'use server';
 
 import { db } from '@/lib/firebase/config';
-import type { Exam } from '@/types';
+import type { Exam, Question } from '@/types';
 import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc, Timestamp } from 'firebase/firestore';
 
 const examsCollection = collection(db, 'exams');
+
+// Helper para garantir que a pontuação exista
+const ensurePointsInQuestions = (questions: any[]): Question[] => {
+    return questions.map(q => ({
+        ...q,
+        points: q.points ?? 1, // Garante que `points` exista, com valor padrão de 1 se não for fornecido
+    }));
+};
+
 
 export async function getExams(): Promise<Exam[]> {
   const snapshot = await getDocs(examsCollection);
@@ -16,7 +25,8 @@ export async function getExams(): Promise<Exam[]> {
           availability: {
               from: (data.availability.from as Timestamp).toDate(),
               to: (data.availability.to as Timestamp).toDate(),
-          }
+          },
+          questions: ensurePointsInQuestions(data.questions),
       } as Exam
   });
 }
@@ -34,13 +44,18 @@ export async function getExamById(id: string): Promise<Exam | null> {
         availability: {
             from: (data.availability.from as Timestamp).toDate(),
             to: (data.availability.to as Timestamp).toDate(),
-        }
+        },
+        questions: ensurePointsInQuestions(data.questions),
     } as Exam;
 }
 
 
 export async function addExam(exam: Omit<Exam, 'id' | 'status'>): Promise<Exam> {
-  const examWithStatus = { ...exam, status: 'notLaunched' };
+  const examWithStatus = { 
+      ...exam, 
+      status: 'notLaunched',
+      questions: ensurePointsInQuestions(exam.questions),
+  };
   const docRef = await addDoc(examsCollection, examWithStatus);
   return { id: docRef.id, ...exam, status: 'notLaunched' };
 }
