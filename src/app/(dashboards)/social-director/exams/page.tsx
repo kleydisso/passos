@@ -56,12 +56,12 @@ export default async function ExamsPage() {
                 <p className="text-muted-foreground">Crie, visualize e gerencie os exames avançados da plataforma.</p>
             </div>
         </div>
-        <Link href="/social-director/exams/create">
-            <Button>
+        <Button asChild>
+            <Link href="/social-director/exams/create">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Criar Novo Exame
-            </Button>
-        </Link>
+            </Link>
+        </Button>
       </div>
 
       <Card>
