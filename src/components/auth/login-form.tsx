@@ -133,7 +133,6 @@ export function LoginForm() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({
         prompt: 'select_account',
-        auth_type: 'reauthenticate',
         login_hint: form.getValues('username'),
         hd: auth.config.authDomain || undefined,
     });
