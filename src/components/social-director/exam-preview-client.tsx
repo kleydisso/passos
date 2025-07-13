@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle, Clock } from 'lucide-react';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import type { Exam } from '@/types';
+import { cn } from '@/lib/utils';
 
 interface ExamPreviewClientProps {
     exam: Exam;
@@ -18,8 +20,40 @@ export function ExamPreviewClient({ exam }: ExamPreviewClientProps) {
     const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
     const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, string>>({});
     const [isFinished, setIsFinished] = React.useState(false);
+    
+    // Timer state
+    const [timeLeft, setTimeLeft] = React.useState(exam.duration * 60);
+    const [warningMessage, setWarningMessage] = React.useState<string | null>(null);
 
     const currentQuestion = exam.questions[currentQuestionIndex];
+
+    const handleFinish = React.useCallback(() => {
+        setIsFinished(true);
+    }, []);
+
+    // Timer logic
+    React.useEffect(() => {
+        if (isFinished) return;
+
+        const timer = setInterval(() => {
+            setTimeLeft(prevTime => {
+                if (prevTime <= 1) {
+                    clearInterval(timer);
+                    handleFinish();
+                    return 0;
+                }
+
+                if (prevTime === 601) setWarningMessage("Atenção! Menos de 10 minutos restantes.");
+                if (prevTime === 301) setWarningMessage("Atenção! Menos de 5 minutos restantes. A prova será enviada automaticamente.");
+                if (prevTime <= 11) setWarningMessage(null); // Clear warnings for final countdown
+
+                return prevTime - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [isFinished, handleFinish]);
+
 
     const handleAnswerChange = (value: string) => {
         setSelectedAnswers(prev => ({ ...prev, [currentQuestion.id]: value }));
@@ -37,10 +71,12 @@ export function ExamPreviewClient({ exam }: ExamPreviewClientProps) {
         }
     };
 
-    const handleFinish = () => {
-        // Apenas para simulação, não salva nada
-        setIsFinished(true);
+    const formatTime = (seconds: number) => {
+        const minutes = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     };
+
 
     if (isFinished) {
         return (
@@ -56,7 +92,13 @@ export function ExamPreviewClient({ exam }: ExamPreviewClientProps) {
                 </CardHeader>
                 <CardContent className="text-center">
                      <p className="text-muted-foreground mb-4">Você respondeu {Object.keys(selectedAnswers).length} de {exam.questions.length} questões.</p>
-                     <Button onClick={() => { setIsFinished(false); setSelectedAnswers({}); setCurrentQuestionIndex(0); }}>
+                     <Button onClick={() => { 
+                         setIsFinished(false); 
+                         setSelectedAnswers({}); 
+                         setCurrentQuestionIndex(0); 
+                         setTimeLeft(exam.duration * 60);
+                         setWarningMessage(null);
+                    }}>
                         Refazer Visualização
                      </Button>
                 </CardContent>
@@ -76,12 +118,29 @@ export function ExamPreviewClient({ exam }: ExamPreviewClientProps) {
                         </CardDescription>
                     </div>
                     <div className="text-right">
-                        <p className="font-bold text-lg text-primary">Tempo Restante</p>
-                        <p className="text-sm text-muted-foreground">{exam.duration}:00</p>
+                        <p className="font-bold text-lg flex items-center justify-end gap-2"
+                           style={{ color: timeLeft <= 10 ? 'hsl(var(--destructive))' : 'hsl(var(--primary))', transition: 'color 0.3s' }}
+                        >
+                            <Clock className="h-5 w-5"/> Tempo Restante
+                        </p>
+                        <p className={cn("text-2xl font-mono font-semibold", timeLeft <= 10 && "text-destructive animate-pulse")}>
+                           {formatTime(timeLeft)}
+                        </p>
                     </div>
                 </div>
             </CardHeader>
             <CardContent>
+                {warningMessage && (
+                    <Alert variant="destructive" className="mb-4">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>{warningMessage}</AlertTitle>
+                    </Alert>
+                )}
+                {timeLeft <= 10 && (
+                     <Alert variant="destructive" className="mb-4 text-center">
+                        <AlertTitle className="text-xl">Contagem Regressiva: {timeLeft}</AlertTitle>
+                    </Alert>
+                )}
                 <div className="p-4 border rounded-lg bg-muted/20 min-h-24">
                     <p className="whitespace-pre-wrap">{currentQuestion.questionText}</p>
                 </div>
