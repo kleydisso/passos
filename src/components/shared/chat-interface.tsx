@@ -118,10 +118,7 @@ export function ChatInterface({ chatId }: ChatInterfaceProps) {
                                 </Avatar>
                             )}
                             <div className={`rounded-lg px-3 py-2 max-w-xs ${isMyMessage(msg) ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <p className="text-sm font-semibold">{msg.user}</p>
-                                    {msg.isTeacher && <Badge variant="secondary">Professor</Badge>}
-                                </div>
+                                <p className="text-sm font-semibold mb-1">{msg.user}</p>
                                 <p className="text-sm">{msg.text}</p>
                             </div>
                             {isMyMessage(msg) && (
