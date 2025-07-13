@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, UserCog } from 'lucide-react';
+import { Users, UserCog, BarChart, Eye } from 'lucide-react';
 import Link from 'next/link';
 
 const directorCards = [
@@ -14,6 +14,20 @@ const directorCards = [
         icon: UserCog,
         link: "/admin/users", // A página de usuários já lida com as permissões
         action: "Gerenciar Usuários"
+    },
+    {
+        title: "Análise de Desempenho",
+        description: "Acompanhe o desempenho geral e por turma do seu distrito.",
+        icon: BarChart,
+        link: "/admin/analytics",
+        action: "Ver Análises"
+    },
+    {
+        title: "Visualização de Notas",
+        description: "Consulte as notas lançadas para os alunos do seu distrito.",
+        icon: Eye,
+        link: "/grades",
+        action: "Consultar Notas"
     },
 ];
 

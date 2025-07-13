@@ -60,6 +60,8 @@ const secretaryLinks = [
 const directorLinks = [
     { href: '/director', label: 'Painel', icon: LayoutDashboard },
     { href: '/admin/users', label: 'Professores e Alunos', icon: UserCog },
+    { href: '/admin/analytics', label: 'Análise de Desempenho', icon: BarChart },
+    { href: '/grades', label: 'Visualização de Notas', icon: Eye },
 ];
 
 

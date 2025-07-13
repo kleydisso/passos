@@ -9,7 +9,7 @@ import { getDashboardLink } from '@/lib/utils';
 
 // Simulação do cargo do usuário logado.
 // Mude para 'diretor', 'coordenador', 'diretora-social', 'admin' ou 'professor' para testar as permissões.
-const currentUserRole = 'secretario'; 
+const currentUserRole = 'diretor'; 
 
 export default async function TeacherGradesPage() {
   const [districtsData, classesData] = await Promise.all([
@@ -26,7 +26,7 @@ export default async function TeacherGradesPage() {
   });
   
   const backLink = getDashboardLink(currentUserRole);
-  const isReadOnly = ['diretora-social', 'secretario'].includes(currentUserRole);
+  const isReadOnly = ['diretora-social', 'secretario', 'diretor'].includes(currentUserRole);
   const title = isReadOnly ? "Visualização de Notas" : "Lançamento de Notas";
   const description = isReadOnly ? "Consulte as notas dos alunos por distrito e turma." : "Selecione o distrito e a turma para visualizar e lançar as notas dos alunos.";
   const Icon = isReadOnly ? Eye : PenSquare;
