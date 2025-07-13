@@ -12,6 +12,8 @@ import type { User as UserType } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardLink } from '@/lib/utils';
 import { getDistrictById } from '@/services/districts';
+import { auth } from '@/lib/firebase/config';
+import { signOut } from 'firebase/auth';
 
 function UserInfoLine({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value?: string }) {
     if (!value) return null;
@@ -62,6 +64,7 @@ export default function ConfirmLoginPage() {
                         title: 'Usuário não encontrado',
                         description: 'Não foi possível encontrar um usuário com essas credenciais.',
                     });
+                    signOut(auth); // Desloga se não encontrar usuário no DB
                     router.push('/login');
                 }
             } catch (error) {
@@ -70,6 +73,7 @@ export default function ConfirmLoginPage() {
                     title: 'Erro',
                     description: 'Ocorreu um erro ao buscar os dados do usuário.',
                 });
+                signOut(auth);
                 router.push('/login');
             } finally {
                 setIsLoading(false);
@@ -90,6 +94,7 @@ export default function ConfirmLoginPage() {
     };
 
     const handleCancel = () => {
+        signOut(auth);
         router.push('/login');
     };
 
@@ -109,7 +114,7 @@ export default function ConfirmLoginPage() {
                         <div className="space-y-3 rounded-lg border p-4">
                             <UserInfoLine icon={User} label="Nome" value={user.name} />
                             <UserInfoLine icon={Briefcase} label="Cargo" value={user.role} />
-                            <UserInfoLine icon={Building} label="Distrito" value={districtName} />
+                            {user.role !== 'Super-Administrador' && <UserInfoLine icon={Building} label="Distrito" value={districtName} />}
                             {user.classId && <UserInfoLine icon={School} label="Turma" value={user.classId} />}
                         </div>
                     ) : (

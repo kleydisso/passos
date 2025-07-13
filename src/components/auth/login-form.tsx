@@ -21,23 +21,22 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Loader2, AtSign } from 'lucide-react';
-import { login, getUserByUsername } from '@/services/auth';
+import { getUserByUsername } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
-import { getDashboardLink } from '@/lib/utils';
 import { Separator } from '../ui/separator';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth, db } from '@/lib/firebase/config';
-import type { AuthResponse } from '@/types';
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase/config';
 
 const formSchema = z.object({
-  username: z.string().min(2, { message: 'O nome de usuário é obrigatório.' }),
+  username: z.string().min(2, { message: 'O nome de usuário ou e-mail é obrigatório.' }),
   password: z.string(),
 });
 
 enum LoginType {
     NONE,
     COMMUNITY,
-    GMAIL
+    GMAIL,
+    SUPER_ADMIN
 }
 
 export function LoginForm() {
@@ -47,6 +46,19 @@ export function LoginForm() {
   const [loginType, setLoginType] = React.useState<LoginType>(LoginType.NONE);
   const debounceTimeout = React.useRef<NodeJS.Timeout | null>(null);
 
+  React.useEffect(() => {
+    // Limpa qualquer estado de autenticação anterior ao carregar a página de login
+    signOut(auth);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user && user.email) {
+           // Usuário autenticado pelo Google, agora podemos prosseguir
+           router.push(`/login/confirm?email=${encodeURIComponent(user.email)}`);
+        }
+    });
+
+    // Cleanup subscription on unmount
+    return () => unsubscribe();
+  }, [router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,6 +71,10 @@ export function LoginForm() {
   const checkUsername = async (username: string) => {
       if (username.length < 3) {
           setLoginType(LoginType.NONE);
+          return;
+      }
+      if (username.toLowerCase() === 'admin') {
+          setLoginType(LoginType.SUPER_ADMIN);
           return;
       }
       try {
@@ -92,30 +108,20 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-
+    // Este onSubmit agora é apenas para o Super-Admin
     try {
-        const result = await login(values.username, values.password);
-
-        if (result.success && result.role) {
-             if (typeof window !== 'undefined') {
-                localStorage.setItem('userId', result.userId || '');
-             }
-             const dashboardLink = getDashboardLink(result.role.toLowerCase().replace(' ', '-'));
-             router.push(dashboardLink);
-             return;
+        if (!values.password) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'Senha é obrigatória.' });
+            return;
         }
-        
+        // Usamos um e-mail fixo para o super-admin no Firebase Auth
+        await signInWithEmailAndPassword(auth, 'admin@super.com', values.password);
+        router.push(`/login/confirm?email=admin@super.com`);
+    } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Falha no Login',
-            description: result.error || 'Usuário ou senha inválidos.',
-        });
-
-    } catch (error) {
-         toast({
-            variant: 'destructive',
-            title: 'Erro no Servidor',
-            description: 'Não foi possível conectar. Tente novamente mais tarde.',
+            description: 'Usuário ou senha inválidos para o Super-Admin.',
         });
     } finally {
         setIsLoading(false);
@@ -133,36 +139,24 @@ export function LoginForm() {
     provider.setCustomParameters({
         prompt: 'select_account',
     });
-
     try {
-        const result = await signInWithPopup(auth, provider);
-        const email = result.user.email;
-        if (email) {
-            // Sucesso! Redireciona para a página de confirmação.
-            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
-        } else {
-            // Caso raro onde o e-mail não é retornado.
-            toast({
-                variant: 'destructive',
-                title: 'Falha no Login com Google',
-                description: 'Não foi possível obter o e-mail da sua conta Google.',
-            });
-            setIsLoading(false);
-        }
+        await signInWithPopup(auth, provider);
+        // O onAuthStateChanged vai lidar com o redirecionamento
     } catch (error: any) {
-        if (error.code !== 'auth/popup-closed-by-user') {
+        if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
              toast({
                 variant: 'destructive',
                 title: 'Erro no Login com Google',
                 description: 'Ocorreu um erro inesperado. Por favor, tente novamente.',
             });
         }
-        // Garante que o carregamento pare mesmo em caso de erro ou cancelamento
-        setIsLoading(false);
+    } finally {
+      setIsLoading(false);
     }
   }
 
-  const showPassword = loginType === LoginType.NONE;
+  const showPasswordInput = loginType === LoginType.NONE || loginType === LoginType.SUPER_ADMIN;
+  const isFormForSuperAdmin = loginType === LoginType.SUPER_ADMIN;
 
   return (
     <Card className="shadow-lg">
@@ -174,15 +168,15 @@ export function LoginForm() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Usuário ou E-mail</FormLabel>
+                  <FormLabel>Usuário</FormLabel>
                   <FormControl>
-                    <Input placeholder="seu.usuario ou seu@email.com" {...field} onChange={handleUsernameChange} autoComplete="username"/>
+                    <Input placeholder="seu.usuario" {...field} onChange={handleUsernameChange} autoComplete="username"/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            {showPassword && (
+            {showPasswordInput && (
                 <FormField
                 control={form.control}
                 name="password"
@@ -197,7 +191,13 @@ export function LoginForm() {
                 )}
                 />
             )}
-             {loginType !== LoginType.NONE ? (
+            
+            {isFormForSuperAdmin ? (
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Entrar como Super-Admin
+                </Button>
+            ) : loginType !== LoginType.NONE ? (
                 <>
                     {loginType === LoginType.COMMUNITY && (
                         <Button onClick={handleCommunityLogin} type="button" variant="outline" className="w-full bg-orange-500 text-white hover:bg-orange-600 hover:text-white border-orange-500">
@@ -215,22 +215,19 @@ export function LoginForm() {
                             Continuar com @Gmail
                         </Button>
                     )}
-
-                    <div className="my-4 flex items-center">
+                    <div className="my-2 flex items-center">
                         <Separator className="flex-1" />
                         <span className="mx-4 text-xs text-muted-foreground">OU</span>
                         <Separator className="flex-1" />
                     </div>
-                     <Button type="submit" variant="ghost" className="w-full" disabled={isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Entrar com senha (Super-Admin)
+                     <Button type="button" variant="ghost" className="w-full" onClick={() => setLoginType(LoginType.NONE)}>
+                        Entrar com outro usuário
                     </Button>
                 </>
              ) : (
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Entrar
-                </Button>
+                <div className='text-center text-sm text-muted-foreground pt-2'>
+                    Digite seu usuário para ver as opções de login.
+                </div>
              )}
           </form>
         </Form>
