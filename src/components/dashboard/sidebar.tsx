@@ -40,8 +40,8 @@ const adminLinks = [
 
 const socialDirectorLinks = [
     { href: '/social-director', label: 'Painel', icon: LayoutDashboard },
-    { href: '/social-director/users', label: 'Usuários', icon: Users },
-    { href: '/social-director/students', label: 'Alunos', icon: Users },
+    { href: '/social-director/users', label: 'Professores e Alunos', icon: Users },
+    { href: '/social-director/students', label: 'Desempenho', icon: Users },
     { href: '/social-director/analytics', label: 'Análises', icon: BarChart },
     { href: '/grades', label: 'Ver Notas', icon: Eye },
     { href: '/social-director/exams', label: 'Exames', icon: FileText },

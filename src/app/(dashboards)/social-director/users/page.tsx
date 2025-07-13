@@ -13,7 +13,7 @@ export default async function SocialDirectorUsersPage() {
       getClasses()
   ]);
 
-  const availableRoles = ['Secretário', 'Diretor', 'Coordenador', 'Professor', 'Aluno'];
+  const availableRoles = ['Professor', 'Aluno', 'Secretário', 'Diretor', 'Coordenador'];
 
   return (
     <div className="space-y-6">
@@ -25,8 +25,8 @@ export default async function SocialDirectorUsersPage() {
         </Link>
          <Users className="h-8 w-8 text-primary" />
         <div>
-            <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciamento de Usuários</h1>
-            <p className="text-muted-foreground">Adicione e gerencie os usuários dos seus distritos.</p>
+            <h1 className="font-headline text-3xl font-bold tracking-tight">Gerenciamento de Professores e Alunos</h1>
+            <p className="text-muted-foreground">Redefina senhas e gerencie os dados de professores e alunos.</p>
         </div>
       </div>
       <UserManagementClient 

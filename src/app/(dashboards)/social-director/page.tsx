@@ -42,7 +42,14 @@ const socialDirectorCards = [
         icon: Eye,
         link: "/grades",
         action: "Consultar Notas"
-    }
+    },
+     {
+        title: "Professores e Alunos",
+        description: "Redefinir senhas e gerenciar dados de professores e alunos.",
+        icon: Users,
+        link: "/social-director/users",
+        action: "Gerenciar"
+    },
 ];
 
 export default function SocialDirectorDashboard() {

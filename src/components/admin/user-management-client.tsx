@@ -115,6 +115,7 @@ export function UserManagementClient({
   const [userToDelete, setUserToDelete] = React.useState<string | null>(null);
   const [userToResetPassword, setUserToResetPassword] = React.useState<User | null>(null);
   const [districtFilter, setDistrictFilter] = React.useState('all');
+  const [roleFilter, setRoleFilter] = React.useState('all');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const { toast } = useToast();
@@ -241,7 +242,16 @@ export function UserManagementClient({
     return status === 'active' ? 'default' : 'secondary';
   }
 
-  const filteredUsers = users.filter(user => districtFilter === 'all' || user.district.includes(districtFilter));
+  const filteredUsers = users.filter(user => {
+    const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
+    const roleMatch = roleFilter === 'all' || user.role === roleFilter;
+
+    if (userRole === 'Diretora Social') {
+        return districtMatch && (user.role === 'Professor' || user.role === 'Aluno');
+    }
+
+    return districtMatch && roleMatch;
+  });
   
   const getDistrictName = (districtId: string) => availableDistricts.find(d => d.id === districtId)?.name || districtId;
 
@@ -274,6 +284,19 @@ export function UserManagementClient({
                         ))}
                     </SelectContent>
                 </Select>
+                {userRole === 'Super-Administrador' && (
+                    <Select value={roleFilter} onValueChange={setRoleFilter}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Filtrar por cargo..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todos os Cargos</SelectItem>
+                            {defaultRoles.map(role => (
+                                <SelectItem key={role} value={role}>{role}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
                 <Button onClick={handleAddNew} className="flex-shrink-0">
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Adicionar
