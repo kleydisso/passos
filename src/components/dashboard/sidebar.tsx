@@ -43,17 +43,40 @@ const roleIcons: { [key: string]: React.ElementType } = {
     admin: Shield,
 };
 
-const roleNames: { [key: string]: string } = {
+const roleNames: { [key:string]: string } = {
     student: 'Aluno',
     teacher: 'Professor',
     admin: 'Super-Admin',
 };
 
+
+const getRoleFromPath = (path: string) => {
+    if (path.startsWith('/admin')) return 'admin';
+    if (path.startsWith('/teacher')) return 'teacher';
+    if (path.startsWith('/student')) return 'student';
+    // Fallback for shared pages like /grades
+    if (path.startsWith('/grades')) {
+        // This is a simplification. In a real app, you'd use session data.
+        // For now, we assume if you are at /grades you are likely a teacher or admin.
+        // Let's check the referrer or a stored state, but for now we can default to admin
+        // if the previous path was admin-related.
+        // A simple heuristic: check if we came from an admin page.
+        if (typeof window !== 'undefined' && document.referrer.includes('/admin')) {
+            return 'admin';
+        }
+        // A better approach would be needed for a real app, but this solves the visual jump.
+        return 'admin'; 
+    }
+    return 'student';
+};
+
+
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const role = pathname.split('/')[1] || 'student';
+  // We determine the role based on the URL segment, which is more robust.
+  const role = getRoleFromPath(pathname);
   const links = role === 'teacher' ? teacherLinks : role === 'admin' ? adminLinks : studentLinks;
-  const RoleIcon = roleIcons[role];
+  const RoleIcon = roleIcons[role] || GraduationCap;
 
   return (
     <>
@@ -73,7 +96,7 @@ export function DashboardSidebar() {
                 <SidebarMenuItem key={link.href}>
                     <SidebarMenuButton
                         href={link.href}
-                        isActive={pathname.startsWith(link.href) && (link.href !== `/${role}` || pathname === `/${role}`)}
+                        isActive={pathname === link.href || (pathname.startsWith(link.href) && link.href !== `/${role}`)}
                         tooltip={{ children: link.label }}
                         className="justify-start"
                     >
