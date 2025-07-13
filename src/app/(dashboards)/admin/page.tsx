@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, BookOpen, MessageSquare, Building, School2, PenSquare, FileText, Loader2 } from 'lucide-react';
+import { Users, BookOpen, MessageSquare, Building, School2, PenSquare, FileText, Loader2, BarChart } from 'lucide-react';
 import Link from 'next/link';
 import { ChatInterface } from '@/components/shared/chat-interface';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -54,6 +54,13 @@ const adminCards = [
         icon: PenSquare,
         link: "/grades",
         action: "Gerenciar Notas"
+    },
+    {
+        title: "Análise da Plataforma",
+        description: "Visualizar estatísticas de desempenho geral.",
+        icon: BarChart,
+        link: "/admin/analytics",
+        action: "Ver Análises"
     }
 ];
 
@@ -102,7 +109,7 @@ export default function AdminDashboard() {
         <h1 className="font-headline text-3xl font-bold tracking-tight">Painel do Super-Administrador</h1>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {adminCards.map((card, index) => (
             <Card key={index} className="shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <CardHeader>
@@ -113,11 +120,11 @@ export default function AdminDashboard() {
                     <CardDescription>{card.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-end">
-                    <Link href={card.link} passHref className="w-full">
-                        <Button variant="outline" className="w-full">
+                    <Button variant="outline" className="w-full" asChild>
+                        <Link href={card.link}>
                             {card.action}
-                        </Button>
-                    </Link>
+                        </Link>
+                    </Button>
                 </CardContent>
             </Card>
         ))}

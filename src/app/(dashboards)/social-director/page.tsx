@@ -100,11 +100,11 @@ export default function SocialDirectorDashboard() {
                     <CardDescription>{card.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-end">
-                    <Link href={card.link} passHref className="w-full">
-                        <Button variant="outline" className="w-full">
+                    <Button variant="outline" className="w-full" asChild>
+                        <Link href={card.link}>
                             {card.action}
-                        </Button>
-                    </Link>
+                        </Link>
+                    </Button>
                 </CardContent>
             </Card>
         ))}
