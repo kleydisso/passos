@@ -61,15 +61,16 @@ const userFormSchema = z.object({
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
   isCommunityLogin: z.boolean().default(false),
+  isGmailLogin: z.boolean().default(false),
   status: z.boolean().default(true),
 }).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId), {
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    if (data.isCommunityLogin) return true; // Se for login @Community, senha não é necessária.
+    if (data.isCommunityLogin || data.isGmailLogin) return true;
     if (data.id) return true; // Se estiver editando, senha não é obrigatória.
     if (!data.password || data.password.length < 8) {
-        return false; // Se for novo usuário sem @Community, senha é obrigatória.
+        return false;
     }
     return data.password === data.confirmPassword;
 }, {
@@ -137,6 +138,7 @@ export function UserManagementClient({
       password: '',
       confirmPassword: '',
       isCommunityLogin: false,
+      isGmailLogin: false,
       status: true,
     },
   });
@@ -148,7 +150,9 @@ export function UserManagementClient({
 
   const watchRole = userForm.watch('role');
   const watchUsername = userForm.watch('username');
+  const watchEmail = userForm.watch('email');
   const isCommunityLogin = userForm.watch('isCommunityLogin');
+  const isGmailLogin = userForm.watch('isGmailLogin');
   const isEditing = !!userForm.watch('id');
 
   const handleEdit = (user: User) => {
@@ -157,7 +161,8 @@ export function UserManagementClient({
       password: '',
       confirmPassword: '',
       status: user.status === 'active',
-      isCommunityLogin: false, // Reset community login on edit
+      isCommunityLogin: false,
+      isGmailLogin: false,
     });
     setIsModalOpen(true);
   };
@@ -174,6 +179,7 @@ export function UserManagementClient({
       password: '',
       confirmPassword: '',
       isCommunityLogin: false,
+      isGmailLogin: false,
       status: true,
     });
     setIsModalOpen(true);
@@ -200,7 +206,7 @@ export function UserManagementClient({
     setIsSubmitting(true);
     const isEditing = !!values.id;
 
-    if (!isEditing && !values.isCommunityLogin && (!values.password || values.password.length < 8)) {
+    if (!isEditing && !values.isCommunityLogin && !values.isGmailLogin && (!values.password || values.password.length < 8)) {
         userForm.setError("password", { message: "A senha é obrigatória (mínimo 8 caracteres)."});
         setIsSubmitting(false);
         return;
@@ -256,14 +262,17 @@ export function UserManagementClient({
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
     const roleMatch = roleFilter === 'all' || user.role === roleFilter;
     
-    // Se o userRole não for 'Super-Administrador', filtramos para apenas 'Professor' e 'Aluno'
-    if (userRole !== 'Super-Administrador' && user.role !== 'Super-Administrador') {
+    if (userRole === 'Super-Administrador') {
+      return districtMatch && roleMatch;
+    }
+    
+    // Filtro para outros cargos como Diretor, Secretário, etc.
+    if (user.role !== 'Super-Administrador') {
       const allowedRoles = ['Professor', 'Aluno'];
       return districtMatch && roleMatch && allowedRoles.includes(user.role);
     }
 
-    // Se o userRole for 'Super-Administrador', aplicamos apenas os filtros de select
-    return districtMatch && roleMatch;
+    return false; // Esconde Super-Admin de outros cargos
   });
   
   const getDistrictName = (districtId: string) => availableDistricts.find(d => d.id === districtId)?.name || districtId;
@@ -276,9 +285,10 @@ export function UserManagementClient({
     return user.district[0] ? getDistrictName(user.district[0]) : 'N/A';
   }
 
-  const canCreateOrEdit = userRole === 'Super-Administrador';
   const canDelete = userRole === 'Super-Administrador';
   const canOnlyResetPassword = userRole === 'Diretora Social' || userRole === 'Diretor';
+  // Apenas o Super-Admin pode criar e editar
+  const canCreateOrEdit = userRole === 'Super-Administrador';
 
   return (
     <>
@@ -420,19 +430,19 @@ export function UserManagementClient({
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={userForm.control}
-                      name="email"
-                      render={({ field }) => (
-                          <FormItem>
-                          <FormLabel>E-mail (Opcional)</FormLabel>
-                          <FormControl>
-                              <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                          </FormItem>
-                      )}
-                    />
+                     <FormField
+                        control={userForm.control}
+                        name="email"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>E-mail</FormLabel>
+                            <FormControl>
+                                <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} disabled={isGmailLogin} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                  </div>
                </div>
                 
@@ -456,14 +466,21 @@ export function UserManagementClient({
                                     )}
                                 />
 
-                                {!isEditing && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && (
+                                {!isEditing && watchUsername && watchUsername.length >= 3 && !isCommunityLogin && !isGmailLogin && (
                                      <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isCommunityLogin', true)}>
                                         <AtSign className="mr-2 h-4 w-4" />
                                         Continuar com @Community
                                      </Button>
                                 )}
+
+                                {!isEditing && watchEmail && watchEmail.endsWith('@gmail.com') && !isCommunityLogin && !isGmailLogin && (
+                                     <Button type="button" variant="outline" className="w-full" onClick={() => userForm.setValue('isGmailLogin', true)}>
+                                        <AtSign className="mr-2 h-4 w-4" />
+                                        Continuar com @Gmail
+                                     </Button>
+                                )}
                                 
-                                <div className={cn("space-y-4", (isCommunityLogin) && "opacity-50")}>
+                                <div className={cn("space-y-4", (isCommunityLogin || isGmailLogin) && "opacity-50")}>
                                      <FormField
                                         control={userForm.control}
                                         name="password"
@@ -471,7 +488,7 @@ export function UserManagementClient({
                                             <FormItem>
                                                 <FormLabel>Senha</FormLabel>
                                                 <FormControl>
-                                                    <Input type="password" placeholder="Mínimo 8 caracteres" {...field} disabled={isCommunityLogin} />
+                                                    <Input type="password" placeholder="Mínimo 8 caracteres" {...field} disabled={isCommunityLogin || isGmailLogin} />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -484,7 +501,7 @@ export function UserManagementClient({
                                             <FormItem>
                                                 <FormLabel>Confirmar Senha</FormLabel>
                                                 <FormControl>
-                                                    <Input type="password" placeholder="Repita a senha" {...field} disabled={isCommunityLogin} />
+                                                    <Input type="password" placeholder="Repita a senha" {...field} disabled={isCommunityLogin || isGmailLogin} />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -495,6 +512,14 @@ export function UserManagementClient({
                                     <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md">
                                         Login com @Community ativado. Não é necessário definir uma senha.
                                         <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => userForm.setValue('isCommunityLogin', false)}>
+                                            Cancelar
+                                        </Button>
+                                    </div>
+                                )}
+                                 {isGmailLogin && (
+                                    <div className="text-sm text-center text-muted-foreground p-2 bg-muted rounded-md">
+                                        Login com @Gmail ativado. Não é necessário definir uma senha.
+                                        <Button variant="link" size="sm" className="h-auto p-0 ml-1" onClick={() => userForm.setValue('isGmailLogin', false)}>
                                             Cancelar
                                         </Button>
                                     </div>
@@ -731,5 +756,3 @@ export function UserManagementClient({
     </>
   );
 }
-
-    
