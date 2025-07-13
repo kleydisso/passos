@@ -25,11 +25,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByEmail } from '@/services/auth';
+import { getUserByUsername } from '@/services/auth';
+import type { User } from '@/types';
 
 
 const formSchema = z.object({
-  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
+  username: z.string().min(1, { message: 'Por favor, insira seu usuário.' }),
   password: z.string(),
 });
 
@@ -45,12 +46,17 @@ export function LoginForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
   const [loginType, setLoginType] = React.useState<LoginType>(LoginType.NONE);
+  const [userEmail, setUserEmail] = React.useState<string | undefined>(undefined);
   const debounceTimeout = React.useRef<NodeJS.Timeout | null>(null);
 
   React.useEffect(() => {
+    // Garante que qualquer sessão anterior seja limpa ao carregar a página de login.
     signOut(auth);
+    
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
         if (user && user.email) {
+           setIsLoading(true);
+           // Redireciona para confirmação após o login, seja por Google ou senha.
            router.push(`/login/confirm?email=${encodeURIComponent(user.email)}`);
         }
     });
@@ -60,45 +66,52 @@ export function LoginForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      email: '',
+      username: '',
       password: '',
     },
   });
 
-  const checkUserType = async (email: string) => {
-      if (!email || !z.string().email().safeParse(email).success) {
+  const checkUserType = async (username: string) => {
+      if (!username) {
           setLoginType(LoginType.NONE);
+          setUserEmail(undefined);
           return;
       }
-      if (email.toLowerCase() === 'admin@super.com') {
+      if (username.toLowerCase() === 'admin') {
           setLoginType(LoginType.SUPER_ADMIN);
+          setUserEmail('admin@super.com');
           return;
       }
       try {
-          const user = await getUserByEmail(email);
+          const user = await getUserByUsername(username);
           if (user?.email?.endsWith('@gmail.com')) {
               setLoginType(LoginType.GMAIL);
+              setUserEmail(user.email);
           } else if (user) {
               setLoginType(LoginType.OTHER_EMAIL);
+              setUserEmail(user.email);
           } else {
               setLoginType(LoginType.NONE);
+              setUserEmail(undefined);
           }
       } catch (error) {
           setLoginType(LoginType.NONE);
+          setUserEmail(undefined);
       }
   };
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const email = e.target.value;
-      form.setValue('email', email);
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const username = e.target.value;
+      form.setValue('username', username);
       setLoginType(LoginType.NONE);
+      setUserEmail(undefined);
 
       if (debounceTimeout.current) {
           clearTimeout(debounceTimeout.current);
       }
       
       debounceTimeout.current = setTimeout(() => {
-          checkUserType(email);
+          checkUserType(username);
       }, 500);
   };
 
@@ -106,17 +119,21 @@ export function LoginForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
+        if (!userEmail) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'Usuário não encontrado.' });
+            return;
+        }
         if (!values.password) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Senha é obrigatória.' });
             return;
         }
-        await signInWithEmailAndPassword(auth, values.email, values.password);
+        await signInWithEmailAndPassword(auth, userEmail, values.password);
         // onAuthStateChanged will handle redirection
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Falha no Login',
-            description: 'E-mail ou senha inválidos.',
+            description: 'Usuário ou senha inválidos.',
         });
     } finally {
         setIsLoading(false);
@@ -128,16 +145,18 @@ export function LoginForm() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({
         prompt: 'select_account',
+        login_hint: userEmail // Ajuda o Google a sugerir a conta correta
     });
     try {
         await signInWithPopup(auth, provider);
         // onAuthStateChanged will handle redirection
     } catch (error: any) {
+        // Ignora o erro se o usuário simplesmente fechou o pop-up
         if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
              toast({
                 variant: 'destructive',
-                title: 'Erro no Login com Google',
-                description: 'Ocorreu um erro inesperado. Por favor, tente novamente.',
+                title: 'Login Cancelado',
+                description: 'A janela do Google foi fechada antes da conclusão.',
             });
         }
     } finally {
@@ -154,12 +173,12 @@ export function LoginForm() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="email"
+              name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>E-mail</FormLabel>
+                  <FormLabel>Usuário</FormLabel>
                   <FormControl>
-                    <Input placeholder="seu.email@exemplo.com" {...field} onChange={handleEmailChange} autoComplete="email"/>
+                    <Input placeholder="Digite seu usuário" {...field} onChange={handleUsernameChange} autoComplete="username"/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -201,7 +220,7 @@ export function LoginForm() {
 
             {loginType === LoginType.NONE && (
                 <div className='text-center text-sm text-muted-foreground pt-2'>
-                    Digite seu e-mail para continuar.
+                    Digite seu usuário para continuar.
                 </div>
             )}
           </form>

@@ -1,8 +1,10 @@
 
 'use server';
-import { db } from '@/lib/firebase/config';
+import { db, auth as adminAuth } from '@/lib/firebase/config';
 import type { User, Teacher } from '@/types';
 import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, query, where, getDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+
 
 const usersCollection = collection(db, 'users');
 
@@ -41,11 +43,27 @@ export async function getTeachers(): Promise<Teacher[]> {
 }
 
 
-export async function addUser(user: Omit<User, 'id'>): Promise<User> {
-  // ATENÇÃO: Em uma aplicação real, a senha não deve ser salva aqui.
-  // Isso requer Firebase Auth. Por enquanto, a senha será ignorada.
-  const { ...userData } = user as any;
-  const docRef = await addDoc(usersCollection, userData);
+export async function addUser(user: Omit<User, 'id'>, password?: string): Promise<User> {
+  // If the user's email is not a gmail account, a password is required.
+  // We create a user in Firebase Auth.
+  if (password && user.email && !user.email.endsWith('@gmail.com')) {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(adminAuth, user.email, password);
+      console.log('Firebase Auth user created:', userCredential.user.uid);
+      // Opcional: você pode querer salvar o UID do Auth no seu documento do Firestore
+    } catch (error: any) {
+      if (error.code === 'auth/email-already-in-use') {
+          throw new Error('Este e-mail já está cadastrado no sistema de autenticação.');
+      }
+      console.error("Error creating user in Firebase Auth:", error);
+      throw new Error('Não foi possível criar o usuário no sistema de autenticação.');
+    }
+  } else if (!password && user.email && !user.email.endsWith('@gmail.com')) {
+      throw new Error('A senha é obrigatória para usuários que não são do Google.');
+  }
+
+  // Then, we create the user document in Firestore.
+  const docRef = await addDoc(usersCollection, user);
   return { id: docRef.id, ...user };
 }
 
@@ -60,12 +78,15 @@ export async function updateUser(id: string, user: Partial<User>): Promise<void>
 }
 
 export async function deleteUser(id: string): Promise<void> {
+  // Aqui, idealmente, você também deletaria o usuário do Firebase Auth.
+  // Ex: admin.auth().deleteUser(authUid);
   const userDoc = doc(db, 'users', id);
   await deleteDoc(userDoc);
 }
 
 export async function resetUserPassword(id: string, newPass: string): Promise<void> {
-    // ATENÇÃO: Isso é apenas uma simulação. A gestão de senhas deve ser feita com Firebase Auth.
+    // ATENÇÃO: Isso é apenas uma simulação. A gestão de senhas deve ser feita com Firebase Auth
+    // usando o Admin SDK em um ambiente de backend seguro, ou usando a função `updatePassword` no cliente.
     console.log(`(Simulação) Senha do usuário ${id} foi alterada para: ${newPass}`);
     return Promise.resolve();
 }
