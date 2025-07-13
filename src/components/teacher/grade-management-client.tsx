@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { Check, Edit, Save, Search, X, Loader2 } from 'lucide-react';
+import { Check, Edit, Save, Search, X, Loader2, Eye } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import type { District, Class } from '@/types';
 import { getStudentsByClassWithGrades, saveStudentGrade } from '@/services/grades';
@@ -72,7 +72,7 @@ export function GradeManagementClient({
 
   const handleEditClick = (student: StudentWithGrade) => {
     const hasGrade = student.grade !== null;
-    const isManagementRole = ['diretor', 'admin', 'coordenador', 'diretora-social'].includes(userRole);
+    const isManagementRole = ['diretor', 'admin', 'coordenador'].includes(userRole);
     
     const canEdit = isManagementRole || (userRole === 'professor' && !hasGrade);
 
@@ -83,7 +83,7 @@ export function GradeManagementClient({
       toast({
         variant: 'destructive',
         title: 'Permissão Negada',
-        description: 'A nota já foi lançada. Apenas a gestão pode alterá-la.',
+        description: 'Você não tem permissão para editar esta nota.',
       });
     }
   };
@@ -127,6 +127,8 @@ export function GradeManagementClient({
   const filteredStudents = students.filter(student =>
     student.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  
+  const isReadOnly = userRole === 'diretora-social';
 
   return (
     <Card>
@@ -177,12 +179,12 @@ export function GradeManagementClient({
                     <TableHead>Aluno</TableHead>
                     <TableHead className="text-center w-[120px]">Nota</TableHead>
                     <TableHead className="text-center w-[180px]">Status</TableHead>
-                    <TableHead className="text-right w-[150px]">Ações</TableHead>
+                    {!isReadOnly && <TableHead className="text-right w-[150px]">Ações</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoadingStudents ? (
-                     <TableRow><TableCell colSpan={4} className="h-24 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
+                     <TableRow><TableCell colSpan={isReadOnly ? 3 : 4} className="h-24 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
                   ) : filteredStudents.length > 0 ? filteredStudents.map(student => {
                      const status = getGradeStatus(student.grade);
                      return (
@@ -218,28 +220,30 @@ export function GradeManagementClient({
                         <TableCell className="text-center">
                             <Badge variant={status.variant}>{status.text}</Badge>
                         </TableCell>
-                        <TableCell className="text-right">
-                            {editingStudentId === student.id ? (
-                            <div className="flex justify-end gap-2">
-                                <Button size="icon" variant="outline" onClick={() => handleSaveGrade(student.id)}>
-                                <Check className="h-4 w-4" />
+                        {!isReadOnly && (
+                            <TableCell className="text-right">
+                                {editingStudentId === student.id ? (
+                                <div className="flex justify-end gap-2">
+                                    <Button size="icon" variant="outline" onClick={() => handleSaveGrade(student.id)}>
+                                    <Check className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="icon" variant="ghost" onClick={handleCancelEdit}>
+                                    <X className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                                ) : (
+                                <Button variant="outline" size="sm" onClick={() => handleEditClick(student)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    {student.grade === null ? 'Lançar' : 'Editar'}
                                 </Button>
-                                <Button size="icon" variant="ghost" onClick={handleCancelEdit}>
-                                <X className="h-4 w-4" />
-                                </Button>
-                            </div>
-                            ) : (
-                            <Button variant="outline" size="sm" onClick={() => handleEditClick(student)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                {student.grade === null ? 'Lançar' : 'Editar'}
-                            </Button>
-                            )}
-                        </TableCell>
+                                )}
+                            </TableCell>
+                        )}
                         </TableRow>
                      )
                     }) : (
                         <TableRow>
-                            <TableCell colSpan={4} className="text-center py-12 text-muted-foreground">
+                            <TableCell colSpan={isReadOnly ? 3 : 4} className="text-center py-12 text-muted-foreground">
                                 <p>Nenhum aluno encontrado para os critérios selecionados.</p>
                             </TableCell>
                         </TableRow>
