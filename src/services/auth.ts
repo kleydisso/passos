@@ -5,15 +5,26 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { AuthResponse } from '@/types';
 
 /**
- * Autentica um usuário consultando o Firestore.
+ * Autentica um usuário.
+ * Verifica primeiro um caso especial para 'admin' e depois consulta o Firestore para outros usuários.
  * ATENÇÃO: Esta é uma simulação e não verifica a senha.
- * Em produção, use o Firebase Authentication.
  * @param username O nome de usuário.
  * @param password A senha (atualmente não utilizada para verificação).
  * @returns Um objeto com o status de sucesso e o cargo do usuário ou uma mensagem de erro.
  */
 export async function login(username: string, password?: string): Promise<AuthResponse> {
   try {
+    // Caso especial para o Super-Administrador
+    if (username === 'admin') {
+      return {
+        success: true,
+        role: 'Super-Administrador',
+        userId: 'super-admin-id',
+        name: 'Super Administrador'
+      };
+    }
+
+    // Lógica do Firestore para todos os outros usuários
     const usersRef = collection(db, 'users');
     const q = query(
       usersRef,
