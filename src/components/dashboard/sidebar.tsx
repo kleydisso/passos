@@ -67,15 +67,14 @@ const getRoleFromPath = (path: string) => {
     if (path.startsWith('/student')) return 'student';
     if (path.startsWith('/social-director')) return 'social-director';
     // Fallback for shared pages like /grades or /admin/analytics
-    if (path.startsWith('/grades') || path.startsWith('/admin/analytics') || path.startsWith('/admin/exams')) {
-        if (typeof window !== 'undefined' && document.referrer) {
-            if (document.referrer.includes('/admin')) return 'admin';
-            if (document.referrer.includes('/social-director')) return 'social-director';
-            if (document.referrer.includes('/teacher')) return 'teacher';
-        }
-        // A better approach would be needed for a real app, but this solves the visual jump.
-        return 'admin'; 
+    // A better approach would be needed for a real app, but this solves the visual jump.
+    if (typeof window !== 'undefined' && document.referrer) {
+        const referrerPath = new URL(document.referrer).pathname;
+        if (referrerPath.startsWith('/admin')) return 'admin';
+        if (referrerPath.startsWith('/social-director')) return 'social-director';
+        if (referrerPath.startsWith('/teacher')) return 'teacher';
     }
+    // Default if no referrer is available or doesn't match
     return 'student';
 };
 
