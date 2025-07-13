@@ -137,20 +137,19 @@ export function LoginForm() {
     try {
         const result = await signInWithPopup(auth, provider);
         const email = result.user.email;
-
         if (email) {
-            router.push(`/login/confirm?email=${email}`);
+            // Sucesso! Redireciona para a página de confirmação.
+            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
         } else {
-             toast({
+            // Caso raro onde o e-mail não é retornado.
+            toast({
                 variant: 'destructive',
                 title: 'Falha no Login com Google',
                 description: 'Não foi possível obter o e-mail da sua conta Google.',
             });
-             setIsLoading(false);
+            setIsLoading(false);
         }
-
     } catch (error: any) {
-        // Apenas mostra o erro se não for o cancelamento pelo usuário
         if (error.code !== 'auth/popup-closed-by-user') {
              toast({
                 variant: 'destructive',
@@ -158,8 +157,7 @@ export function LoginForm() {
                 description: 'Ocorreu um erro inesperado. Por favor, tente novamente.',
             });
         }
-    } finally {
-        // Garante que o carregamento pare mesmo se o usuário cancelar
+        // Garante que o carregamento pare mesmo em caso de erro ou cancelamento
         setIsLoading(false);
     }
   }

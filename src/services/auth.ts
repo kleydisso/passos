@@ -8,7 +8,6 @@ import type { AuthResponse, User } from '@/types';
 /**
  * Autentica um usuário.
  * Verifica primeiro um caso especial para 'admin' e depois consulta o Firestore para outros usuários.
- * ATENÇÃO: Apenas o Super-Admin tem verificação de senha.
  * @param username O nome de usuário.
  * @param password A senha.
  * @returns Um objeto com o status de sucesso e o cargo do usuário ou uma mensagem de erro.
@@ -28,8 +27,15 @@ export async function login(username: string, password?: string): Promise<AuthRe
         return { success: false, error: 'Senha incorreta para o Super-Administrador.' };
       }
     }
+    
+    // Para todos os outros usuários, se a senha for fornecida, ela deve ser validada.
+    // Como não há sistema de senha, qualquer tentativa com senha é inválida.
+    // Se a senha estiver vazia, também é inválido, pois apenas o Google/@Community deve permitir login sem senha.
+    if (!password) {
+        return { success: false, error: 'Senha inválida ou não fornecida. Use o método de login apropriado.' };
+    }
 
-    // Lógica do Firestore para todos os outros usuários
+    // A lógica abaixo nunca deve ser alcançada com a verificação acima, mas é mantida por segurança.
     const usersRef = collection(db, 'users');
     const q = query(
       usersRef,
@@ -46,21 +52,10 @@ export async function login(username: string, password?: string): Promise<AuthRe
 
     const userDoc = querySnapshot.docs[0];
     const userData = userDoc.data();
-    
-    // Para login @Community, não verificamos a senha aqui.
-    // A verificação de senha só acontece para o admin.
-     if (password) {
-        // Lógica de verificação de senha para usuários normais (se implementada)
-        // Por agora, falha se uma senha for fornecida, exceto para o admin.
-        return { success: false, error: 'Login com senha disponível apenas para Super-Admin.' };
-     }
 
-    return {
-      success: true,
-      role: userData.role,
-      userId: userDoc.id,
-      name: userData.name
-    };
+    // Lógica futura de verificação de senha (se aplicável) iria aqui.
+    // Por agora, bloqueamos o login com senha para não-admins.
+    return { success: false, error: 'Login com senha disponível apenas para Super-Admin.' };
 
   } catch (error) {
     console.error("Erro de autenticação no Firestore:", error);
