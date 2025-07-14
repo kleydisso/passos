@@ -15,12 +15,12 @@ export type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
 export async function getUserByUsername(username: string): Promise<UserWithAuthMethod | null> {
     try {
         // Caso especial para o Super-Admin que não está no DB
-        if (username.toLowerCase() === 'admin') {
+        if (username.toLowerCase() === '@reserva') {
             return {
                 id: 'super-admin-id',
                 name: 'Super Administrador',
-                username: 'admin',
-                email: 'admin@super.com',
+                username: '@Reserva',
+                email: 'admin@super.com', // E-mail interno para compatibilidade
                 role: 'Super-Administrador',
                 district: [],
                 status: 'active',
@@ -63,19 +63,6 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
  */
 export async function getUserByEmail(email: string): Promise<User | null> {
     try {
-        // Caso especial para o Super-Admin
-        if (email === 'admin@super.com') {
-            return {
-                id: 'super-admin-id',
-                name: 'Super Administrador',
-                username: 'admin',
-                email: 'admin@super.com',
-                role: 'Super-Administrador',
-                district: [],
-                status: 'active'
-            };
-        }
-
         const usersRef = collection(db, 'users');
         const q = query(
             usersRef,
