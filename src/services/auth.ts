@@ -5,7 +5,7 @@ import { db } from '@/lib/firebase/config';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { User } from '@/types';
 
-type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
+export type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
 
 /**
  * Busca um usuário pelo nome de usuário para o fluxo de confirmação.
@@ -14,6 +14,20 @@ type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
  */
 export async function getUserByUsername(username: string): Promise<UserWithAuthMethod | null> {
     try {
+        // Caso especial para o Super-Admin que não está no DB
+        if (username.toLowerCase() === 'admin') {
+            return {
+                id: 'super-admin-id',
+                name: 'Super Administrador',
+                username: 'admin',
+                email: 'admin@super.com',
+                role: 'Super-Administrador',
+                district: [],
+                status: 'active',
+                authMethod: 'password'
+            };
+        }
+
         const usersRef = collection(db, 'users');
         const q = query(
             usersRef,
@@ -24,19 +38,6 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            // Caso especial para o Super-Admin que não está no DB
-            if (username.toLowerCase() === 'admin') {
-                return {
-                    id: 'super-admin-id',
-                    name: 'Super Administrador',
-                    username: 'admin',
-                    email: 'admin@super.com',
-                    role: 'Super-Administrador',
-                    district: [],
-                    status: 'active',
-                    authMethod: 'password'
-                };
-            }
             return null;
         }
 

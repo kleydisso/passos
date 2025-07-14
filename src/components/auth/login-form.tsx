@@ -24,8 +24,8 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByUsername } from '@/services/auth';
-import type { User } from '@/types';
+import { getUserByUsername, type UserWithAuthMethod } from '@/services/auth';
+import { useDebounce } from 'use-debounce';
 
 
 const formSchema = z.object({
@@ -38,6 +38,7 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [userData, setUserData] = React.useState<UserWithAuthMethod | null>(null);
 
   React.useEffect(() => {
     signOut(auth);
@@ -52,28 +53,42 @@ export function LoginForm() {
     },
   });
 
+  const usernameValue = form.watch('username');
+  const [debouncedUsername] = useDebounce(usernameValue, 500);
 
-  const handleGoogleLogin = async (user: User) => {
+  React.useEffect(() => {
+    async function fetchUser() {
+        if (debouncedUsername) {
+            const user = await getUserByUsername(debouncedUsername);
+            setUserData(user);
+        } else {
+            setUserData(null);
+        }
+    }
+    fetchUser();
+  }, [debouncedUsername]);
+
+
+  const handleGoogleLogin = async () => {
+    if (!userData || !userData.email) return;
+
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({
-        prompt: 'select_account',
-    });
+    provider.setCustomParameters({ prompt: 'select_account' });
     
+    setIsLoading(true);
     try {
       const result = await signInWithPopup(auth, provider);
-      // Confere se o e-mail do pop-up do Google é o mesmo do usuário no banco de dados.
-      if (result.user.email?.toLowerCase() !== user.email?.toLowerCase()) {
-        signOut(auth);
+      if (result.user.email?.toLowerCase() !== userData.email?.toLowerCase()) {
+        await signOut(auth);
         toast({
           variant: 'destructive',
           title: 'Conta do Google Incorreta',
-          description: `Por favor, faça login com a conta Google associada a este usuário: ${user.email}`,
+          description: `Por favor, faça login com a conta Google associada a este usuário: ${userData.email}`,
         });
         return;
       }
       
-      // Se deu certo, redireciona para a confirmação.
-      router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
+      router.push(`/login/confirm?username=${encodeURIComponent(userData.username)}`);
 
     } catch (error: any) {
         if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
@@ -83,34 +98,25 @@ export function LoginForm() {
                 description: 'Não foi possível autenticar com o Google. Tente novamente.',
             });
         }
+    } finally {
+        setIsLoading(false);
     }
   }
-
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
+    if (userData?.authMethod === 'google') {
+        await handleGoogleLogin();
+        setIsLoading(false);
+        return;
+    }
+
     try {
-        const user = await getUserByUsername(values.username);
+        const authEmail = userData?.email || `${values.username}@community.com`;
 
-        if (!user) {
-            toast({ variant: 'destructive', title: 'Falha no Login', description: 'Usuário ou senha inválidos.' });
-            setIsLoading(false);
-            return;
-        }
-        
-        // Se o usuário tem um e-mail do Gmail, o método de autenticação é Google.
-        if (user.email && user.email.endsWith('@gmail.com')) {
-            await handleGoogleLogin(user);
-        } else {
-            // Caso contrário, tenta logar com e-mail e senha.
-            // Para usuários sem e-mail (como @community), precisamos de um e-mail de "serviço" para a autenticação.
-            const authEmail = user.email || `${user.username}@community.com`;
-
-            await signInWithEmailAndPassword(auth, authEmail, values.password);
-            // Se o login for bem-sucedido, redireciona para a confirmação
-            router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
-        }
+        await signInWithEmailAndPassword(auth, authEmail, values.password);
+        router.push(`/login/confirm?username=${encodeURIComponent(values.username)}`);
     } catch (error: any) {
         toast({
             variant: 'destructive',
@@ -121,6 +127,8 @@ export function LoginForm() {
         setIsLoading(false);
     }
   }
+
+  const isGoogleAuth = userData?.authMethod === 'google';
 
   return (
     <Card className="shadow-lg">
@@ -147,16 +155,19 @@ export function LoginForm() {
                   <FormItem>
                   <FormLabel>Senha</FormLabel>
                   <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" />
+                      <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" disabled={isGoogleAuth} />
                   </FormControl>
+                  {isGoogleAuth && (
+                    <p className="text-sm text-muted-foreground">Este usuário usa o login do Google.</p>
+                  )}
                   <FormMessage />
                   </FormItem>
               )}
             />
             
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || (debouncedUsername && !userData)}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Entrar
+                {isGoogleAuth ? 'Continuar com o Google' : 'Entrar'}
             </Button>
             
           </form>
