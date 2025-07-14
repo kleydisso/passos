@@ -8,19 +8,18 @@ import type { User } from '@/types';
 export type UserWithAuthMethod = User & { authMethod: 'google' | 'password' };
 
 /**
- * Busca um usuário pelo nome de usuário para o fluxo de confirmação.
+ * Busca um usuário pelo nome de usuário.
  * @param username O nome de usuário.
  * @returns Os dados do usuário com o método de autenticação, ou null se não encontrado.
  */
 export async function getUserByUsername(username: string): Promise<UserWithAuthMethod | null> {
     try {
-        // Caso especial para o Super-Admin que não está no DB
         if (username.toLowerCase() === '@reserva') {
             return {
                 id: 'super-admin-id',
                 name: 'Super Administrador',
                 username: '@Reserva',
-                email: 'admin@super.com', // E-mail interno para compatibilidade
+                email: 'admin@super.com',
                 role: 'Super-Administrador',
                 district: [],
                 status: 'active',
@@ -38,15 +37,12 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            console.log(`Nenhum usuário ativo encontrado com o username: ${username}`);
             return null;
         }
 
         const userDoc = querySnapshot.docs[0];
         const userData = { id: userDoc.id, ...userDoc.data() } as User;
         
-        // Determina o método de autenticação
-        // Se o usuário tem um e-mail e ele termina com @gmail.com, o método é google.
         const authMethod = (userData.email && userData.email.endsWith('@gmail.com')) ? 'google' : 'password';
 
         return { ...userData, authMethod };
@@ -58,7 +54,7 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
 
 
 /**
- * Busca um usuário pelo e-mail para o fluxo de confirmação.
+ * Busca um usuário pelo e-mail.
  * @param email O e-mail do usuário.
  * @returns Os dados do usuário ou null se não encontrado.
  */
@@ -84,5 +80,3 @@ export async function getUserByEmail(email: string): Promise<User | null> {
         return null;
     }
 }
-
-    

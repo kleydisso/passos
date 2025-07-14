@@ -1,4 +1,4 @@
-// src/services/google-auth.ts
+
 'use client';
 
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
@@ -18,16 +18,14 @@ export async function signInWithGoogle(): Promise<string | null> {
         if (email) {
             return email;
         } else {
-            // Caso raro onde o e-mail não é retornado
             await signOut(auth);
             throw new Error("Não foi possível obter o e-mail da sua conta Google.");
         }
     } catch (error: any) {
-        // Ignora erros de pop-up fechado pelo usuário
         if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') {
+            console.log("Login com Google cancelado pelo usuário.");
             return null;
         }
-        // Lança outros erros para serem tratados pelo chamador
         console.error("Erro na autenticação com Google:", error);
         throw error;
     }

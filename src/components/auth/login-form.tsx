@@ -24,14 +24,14 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByUsername, type UserWithAuthMethod } from '@/services/auth';
-import { useDebounce } from 'use-debounce';
+import { getUserByUsername, getUserByEmail } from '@/services/auth';
 import { signInWithGoogle } from '@/services/google-auth';
+import { Separator } from '../ui/separator';
 
 
 const formSchema = z.object({
   username: z.string().min(1, { message: 'Por favor, insira seu usuário.' }),
-  password: z.string(), // A validação de senha será condicional
+  password: z.string().min(1, { message: 'Por favor, insira sua senha.' }),
 });
 
 const GoogleIcon = () => (
@@ -48,11 +48,9 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
-  const [isCheckingUser, setIsCheckingUser] = React.useState(false);
-  const [authMethod, setAuthMethod] = React.useState<'password' | 'google' | null>(null);
-  const [user, setUser] = React.useState<UserWithAuthMethod | null>(null);
 
   React.useEffect(() => {
+    // Garante que o usuário seja deslogado ao chegar na página de login
     signOut(auth);
     localStorage.removeItem('userId');
   }, []);
@@ -65,46 +63,15 @@ export function LoginForm() {
     },
   });
 
-  const usernameValue = form.watch('username');
-  const [debouncedUsername] = useDebounce(usernameValue, 500);
-
-  React.useEffect(() => {
-    async function checkUser() {
-        if (!debouncedUsername) {
-            setAuthMethod(null);
-            setUser(null);
-            return;
-        }
-        setIsCheckingUser(true);
-        try {
-            const foundUser = await getUserByUsername(debouncedUsername);
-            setUser(foundUser);
-            setAuthMethod(foundUser?.authMethod || 'password'); // Default to password if not found, to allow password check
-        } catch (error) {
-            console.error("Error checking user:", error);
-            setAuthMethod('password'); // Fallback to password on error
-        } finally {
-            setIsCheckingUser(false);
-        }
-    }
-    checkUser();
-  }, [debouncedUsername]);
-
-
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
         const email = await signInWithGoogle();
-        if (email && user && user.email === email) {
-            router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
-        } else if (email) {
-            // This case handles if a different google account was used
-            toast({
-                variant: 'destructive',
-                title: 'Conta Google Incorreta',
-                description: 'Por favor, faça login com a conta Google associada a este usuário.',
-            });
-            await signOut(auth);
+        if (email) {
+            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
+        } else {
+            // Caso o usuário feche o pop-up, não mostra erro
+            console.log("Login com Google cancelado pelo usuário.");
         }
     } catch (error) {
         toast({
@@ -121,37 +88,42 @@ export function LoginForm() {
     setIsLoading(true);
     const { username, password } = values;
 
-    if (authMethod === 'google') {
-        handleGoogleLogin();
-        return; // The rest of the function is for password login
-    }
-    
-    // Fallback or explicit password login
-    if (!user) {
-        toast({ variant: 'destructive', title: 'Falha no Login', description: 'Usuário não encontrado.' });
-        setIsLoading(false);
-        return;
-    }
-
     try {
-        if (user.username.toLowerCase() === '@reserva' && password === '120720') {
-            router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
-            return;
+        // Lógica de login com usuário e senha
+        const user = await getUserByUsername(username);
+
+        if (!user) {
+            throw new Error('Usuário ou senha inválidos.');
         }
 
+        if (user.authMethod === 'google') {
+            throw new Error('Este usuário deve fazer login com o Google.');
+        }
+        
+        // Trata caso especial do @Reserva
+        if (user.username.toLowerCase() === '@reserva') {
+            if (password === '120720') {
+                 router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
+                 return;
+            } else {
+                 throw new Error('Usuário ou senha inválidos.');
+            }
+        }
+        
         if (!user.email) {
-            toast({ variant: 'destructive', title: 'Falha no Login', description: 'Este usuário não tem um e-mail para autenticação.' });
-            setIsLoading(false);
-            return;
+             throw new Error('Este usuário não possui um e-mail configurado para login.');
         }
 
+        // Tenta fazer login com e-mail e senha
         await signInWithEmailAndPassword(auth, user.email, password);
         router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
 
     } catch (error: any) {
         let description = 'Verifique suas credenciais e tente novamente.';
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        if (error.code === 'auth/invalid-credential') {
             description = 'Usuário ou senha inválidos.';
+        } else if (error.message) {
+            description = error.message;
         }
         toast({
             variant: 'destructive',
@@ -162,8 +134,6 @@ export function LoginForm() {
         setIsLoading(false);
     }
   }
-
-  const isGoogleAuth = authMethod === 'google';
 
   return (
     <Card className="shadow-lg">
@@ -195,7 +165,6 @@ export function LoginForm() {
                                 placeholder="••••••••"
                                 {...field}
                                 autoComplete="current-password"
-                                disabled={isGoogleAuth || isCheckingUser}
                             />
                         </FormControl>
                         <FormMessage />
@@ -203,21 +172,21 @@ export function LoginForm() {
                 )}
                 />
             
-            <Button type="submit" className="w-full" disabled={isLoading || isCheckingUser}>
-                {(isLoading || isCheckingUser) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isGoogleAuth ? (
-                    <>
-                        <GoogleIcon /> Continuar com Google
-                    </>
-                ) : (
-                    'Entrar'
-                )}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Entrar
             </Button>
           </form>
         </Form>
+        <div className="relative my-4">
+            <Separator />
+            <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-card px-2 text-xs text-muted-foreground">OU</span>
+        </div>
+        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading}>
+             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
+             Continuar com Google
+        </Button>
       </CardContent>
     </Card>
   );
 }
-
-    
