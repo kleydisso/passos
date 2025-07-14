@@ -54,7 +54,7 @@ const userFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: 'O nome é obrigatório (mínimo 3 caracteres).' }),
   username: z.string().min(3, { message: 'O usuário é obrigatório (mínimo 3 caracteres).' }),
-  email: z.string().email({ message: 'Por favor, insira um e-mail válido.' }),
+  email: z.string().email({ message: 'E-mail inválido.' }).optional().or(z.literal('')),
   role: z.string().min(1, { message: 'Selecione um cargo.' }),
   district: z.array(z.string()),
   classId: z.string().optional(),
@@ -66,15 +66,12 @@ const userFormSchema = z.object({
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    // If it's a google user, password is not required.
-    if (data.isGoogleLogin) return true;
-    // If editing, password is not required
-    if (data.id) return true;
-    // If creating a new non-google user, password is required
-    if (!data.password || data.password.length < 8) {
-        return false;
+    // Se não for login com Google e não for edição, a senha é obrigatória.
+    if (!data.isGoogleLogin && !data.id) {
+        if (!data.password || data.password.length < 8) return false;
+        return data.password === data.confirmPassword;
     }
-    return data.password === data.confirmPassword;
+    return true;
 }, {
     message: "As senhas não coincidem ou são muito curtas (mínimo 8 caracteres).",
     path: ["confirmPassword"],
@@ -155,7 +152,7 @@ export function UserManagementClient({
   const isEditing = !!userForm.watch('id');
   
   React.useEffect(() => {
-    if (watchIsGoogleLogin) {
+    if (watchIsGoogleLogin && watchEmail) {
         userForm.setValue('username', watchEmail);
     }
   }, [watchIsGoogleLogin, watchEmail, userForm]);
@@ -211,7 +208,7 @@ export function UserManagementClient({
     
     const finalValues = { ...values };
     if (finalValues.isGoogleLogin) {
-        finalValues.username = finalValues.email;
+        finalValues.username = finalValues.email || '';
     }
     
     const validationResult = userFormSchema.safeParse(finalValues);
@@ -445,9 +442,9 @@ export function UserManagementClient({
                         name="email"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>E-mail</FormLabel>
+                            <FormLabel>E-mail (Opcional)</FormLabel>
                             <FormControl>
-                                <Input type="email" placeholder="Ex: joao.silva@email.com" {...field} />
+                                <Input type="email" placeholder="Ex: joao.silva@gmail.com" {...field} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -469,13 +466,14 @@ export function UserManagementClient({
                                     <div className="space-y-0.5">
                                         <FormLabel>Login com Google</FormLabel>
                                         <FormDescription>
-                                            Se ativado, o usuário fará login com sua conta Google.
+                                            O usuário fará login com a conta Google. O e-mail vira o usuário.
                                         </FormDescription>
                                     </div>
                                     <FormControl>
                                         <Switch
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
+                                            disabled={!watchEmail}
                                         />
                                     </FormControl>
                                 </FormItem>
