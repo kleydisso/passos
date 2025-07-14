@@ -5,12 +5,14 @@ import { db } from '@/lib/firebase/config';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { User } from '@/types';
 
+type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
+
 /**
  * Busca um usuário pelo nome de usuário para o fluxo de confirmação.
  * @param username O nome de usuário.
- * @returns Os dados do usuário ou null se não encontrado.
+ * @returns Os dados do usuário com o método de autenticação, ou null se não encontrado.
  */
-export async function getUserByUsername(username: string): Promise<User | null> {
+export async function getUserByUsername(username: string): Promise<UserWithAuthMethod | null> {
     try {
         const usersRef = collection(db, 'users');
         const q = query(
@@ -22,16 +24,35 @@ export async function getUserByUsername(username: string): Promise<User | null> 
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
+            // Caso especial para o Super-Admin que não está no DB
+            if (username.toLowerCase() === 'admin') {
+                return {
+                    id: 'super-admin-id',
+                    name: 'Super Administrador',
+                    username: 'admin',
+                    email: 'admin@super.com',
+                    role: 'Super-Administrador',
+                    district: [],
+                    status: 'active',
+                    authMethod: 'password'
+                };
+            }
             return null;
         }
 
         const userDoc = querySnapshot.docs[0];
-        return { id: userDoc.id, ...userDoc.data() } as User;
+        const userData = { id: userDoc.id, ...userDoc.data() } as User;
+        
+        // Determina o método de autenticação
+        const authMethod = userData.email?.endsWith('@gmail.com') ? 'google' : 'password';
+
+        return { ...userData, authMethod };
     } catch (error) {
         console.error("Erro ao buscar usuário pelo username:", error);
         return null;
     }
 }
+
 
 /**
  * Busca um usuário pelo e-mail para o fluxo de confirmação.
