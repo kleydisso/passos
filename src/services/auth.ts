@@ -38,6 +38,7 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
+            console.log(`Nenhum usuário ativo encontrado com o username: ${username}`);
             return null;
         }
 
@@ -50,7 +51,7 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
         return { ...userData, authMethod };
     } catch (error) {
         console.error("Erro ao buscar usuário pelo username:", error);
-        return null;
+        throw new Error("Ocorreu um erro ao verificar o usuário.");
     }
 }
 

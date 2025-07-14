@@ -24,11 +24,12 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByUsername } from '@/services/auth';
+import { getUserByUsername, type UserWithAuthMethod } from '@/services/auth';
+import { useDebounce } from 'use-debounce';
 
 const formSchema = z.object({
   username: z.string().min(1, { message: 'Por favor, insira seu usuário.' }),
-  password: z.string().min(1, { message: 'Por favor, insira sua senha.' }),
+  password: z.string().optional(),
 });
 
 const GoogleIcon = () => (
@@ -45,7 +46,7 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
+  const [userAuthData, setUserAuthData] = React.useState<UserWithAuthMethod | null>(null);
 
   React.useEffect(() => {
     signOut(auth);
@@ -60,8 +61,26 @@ export function LoginForm() {
     },
   });
 
+  const usernameValue = form.watch('username');
+  const [debouncedUsername] = useDebounce(usernameValue, 500);
+
+  React.useEffect(() => {
+    async function checkUserType() {
+        if (debouncedUsername) {
+            setIsLoading(true);
+            const userData = await getUserByUsername(debouncedUsername);
+            setUserAuthData(userData);
+            setIsLoading(false);
+        } else {
+            setUserAuthData(null);
+        }
+    }
+    checkUserType();
+  }, [debouncedUsername]);
+
+
   const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true);
+    setIsLoading(true);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     
@@ -87,34 +106,44 @@ export function LoginForm() {
             });
         }
     } finally {
-        setIsGoogleLoading(false);
+        setIsLoading(false);
     }
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    try {
-        const userData = await getUserByUsername(values.username);
 
-        if (!userData) {
-            throw new Error('Usuário ou senha inválidos.');
+    if (userAuthData?.authMethod === 'google') {
+        await handleGoogleLogin();
+        return;
+    }
+
+    try {
+        const password = values.password;
+        if (!password) {
+            throw new Error('Por favor, insira sua senha.');
         }
 
-        const authEmail = userData.email || `${values.username}@community.com`;
+        if (!userAuthData || !userAuthData.email) {
+            // Se o usuário não for encontrado pelo `auth.ts` OU não tiver um e-mail para autenticação
+             throw new Error('Usuário ou senha inválidos.');
+        }
 
-        await signInWithEmailAndPassword(auth, authEmail, values.password);
+        await signInWithEmailAndPassword(auth, userAuthData.email, password);
         router.push(`/login/confirm?username=${encodeURIComponent(values.username)}`);
 
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Falha no Login',
-            description: error.message || 'Usuário ou senha inválidos.',
+            description: 'Usuário ou senha inválidos. Verifique suas credenciais.',
         });
     } finally {
         setIsLoading(false);
     }
   }
+
+  const isGoogleUser = userAuthData?.authMethod === 'google';
 
   return (
     <Card className="shadow-lg">
@@ -134,47 +163,33 @@ export function LoginForm() {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                  <FormItem>
-                  <FormLabel>Senha</FormLabel>
-                  <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" />
-                  </FormControl>
-                  <FormMessage />
-                  </FormItem>
-              )}
-            />
+             <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Senha</FormLabel>
+                    <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" disabled={isGoogleUser}/>
+                    </FormControl>
+                    {isGoogleUser && <p className="text-sm text-muted-foreground pt-1">Este usuário utiliza o login do Google.</p>}
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
             
-            <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Entrar
+                {isGoogleUser ? (
+                    <>
+                        <GoogleIcon /> Continuar com Google
+                    </>
+                ) : (
+                    'Entrar'
+                )}
             </Button>
           </form>
         </Form>
-        
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
-              Ou continue com
-            </span>
-          </div>
-        </div>
-
-        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading || isGoogleLoading}>
-            {isGoogleLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-                <GoogleIcon />
-            )}
-            Google
-        </Button>
-
       </CardContent>
     </Card>
   );
