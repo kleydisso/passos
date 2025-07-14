@@ -5,7 +5,7 @@ import { db } from '@/lib/firebase/config';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { User } from '@/types';
 
-export type UserWithAuthMethod = User & { authMethod?: 'google' | 'password' };
+export type UserWithAuthMethod = User & { authMethod: 'google' | 'password' };
 
 /**
  * Busca um usuário pelo nome de usuário para o fluxo de confirmação.
@@ -46,7 +46,8 @@ export async function getUserByUsername(username: string): Promise<UserWithAuthM
         const userData = { id: userDoc.id, ...userDoc.data() } as User;
         
         // Determina o método de autenticação
-        const authMethod = userData.email?.endsWith('@gmail.com') ? 'google' : 'password';
+        // Se o usuário tem um e-mail e ele termina com @gmail.com, o método é google.
+        const authMethod = (userData.email && userData.email.endsWith('@gmail.com')) ? 'google' : 'password';
 
         return { ...userData, authMethod };
     } catch (error) {
@@ -83,3 +84,5 @@ export async function getUserByEmail(email: string): Promise<User | null> {
         return null;
     }
 }
+
+    

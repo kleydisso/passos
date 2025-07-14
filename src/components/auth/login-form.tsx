@@ -24,12 +24,14 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
+import { getUserByUsername, type UserWithAuthMethod } from '@/services/auth';
+import { useDebounce } from 'use-debounce';
 import { signInWithGoogle } from '@/services/google-auth';
-import { Separator } from '../ui/separator';
+
 
 const formSchema = z.object({
   username: z.string().min(1, { message: 'Por favor, insira seu usuário.' }),
-  password: z.string().min(1, { message: 'Por favor, insira sua senha.' }),
+  password: z.string(), // A validação de senha será condicional
 });
 
 const GoogleIcon = () => (
@@ -46,6 +48,9 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isCheckingUser, setIsCheckingUser] = React.useState(false);
+  const [authMethod, setAuthMethod] = React.useState<'password' | 'google' | null>(null);
+  const [user, setUser] = React.useState<UserWithAuthMethod | null>(null);
 
   React.useEffect(() => {
     signOut(auth);
@@ -60,12 +65,46 @@ export function LoginForm() {
     },
   });
 
+  const usernameValue = form.watch('username');
+  const [debouncedUsername] = useDebounce(usernameValue, 500);
+
+  React.useEffect(() => {
+    async function checkUser() {
+        if (!debouncedUsername) {
+            setAuthMethod(null);
+            setUser(null);
+            return;
+        }
+        setIsCheckingUser(true);
+        try {
+            const foundUser = await getUserByUsername(debouncedUsername);
+            setUser(foundUser);
+            setAuthMethod(foundUser?.authMethod || 'password'); // Default to password if not found, to allow password check
+        } catch (error) {
+            console.error("Error checking user:", error);
+            setAuthMethod('password'); // Fallback to password on error
+        } finally {
+            setIsCheckingUser(false);
+        }
+    }
+    checkUser();
+  }, [debouncedUsername]);
+
+
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
         const email = await signInWithGoogle();
-        if (email) {
-            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
+        if (email && user && user.email === email) {
+            router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
+        } else if (email) {
+            // This case handles if a different google account was used
+            toast({
+                variant: 'destructive',
+                title: 'Conta Google Incorreta',
+                description: 'Por favor, faça login com a conta Google associada a este usuário.',
+            });
+            await signOut(auth);
         }
     } catch (error) {
         toast({
@@ -82,26 +121,37 @@ export function LoginForm() {
     setIsLoading(true);
     const { username, password } = values;
 
-    if (username.toLowerCase() === '@reserva' && password === '120720') {
-        router.push(`/login/confirm?username=${encodeURIComponent(username)}`);
+    if (authMethod === 'google') {
+        handleGoogleLogin();
+        return; // The rest of the function is for password login
+    }
+    
+    // Fallback or explicit password login
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Falha no Login', description: 'Usuário não encontrado.' });
+        setIsLoading(false);
         return;
     }
 
     try {
-        // Para todos os outros, a senha e e-mail vem do firebase auth, não do nosso DB.
-        // A lógica de busca de usuário foi movida para a página de confirmação.
-        // Aqui, apenas tentamos logar. Isso é uma simplificação.
-        // Em um app real, precisaríamos buscar o e-mail associado ao username primeiro.
-        // Para este projeto, vamos assumir que o usuário digita o email no campo de usuário para login com senha.
-        await signInWithEmailAndPassword(auth, username, password);
-        router.push(`/login/confirm?email=${encodeURIComponent(username)}`);
+        if (user.username.toLowerCase() === '@reserva' && password === '120720') {
+            router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
+            return;
+        }
+
+        if (!user.email) {
+            toast({ variant: 'destructive', title: 'Falha no Login', description: 'Este usuário não tem um e-mail para autenticação.' });
+            setIsLoading(false);
+            return;
+        }
+
+        await signInWithEmailAndPassword(auth, user.email, password);
+        router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
 
     } catch (error: any) {
         let description = 'Verifique suas credenciais e tente novamente.';
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
             description = 'Usuário ou senha inválidos.';
-        } else if (error.code === 'auth/invalid-email') {
-            description = 'O formato do e-mail/usuário é inválido.';
         }
         toast({
             variant: 'destructive',
@@ -113,6 +163,8 @@ export function LoginForm() {
     }
   }
 
+  const isGoogleAuth = authMethod === 'google';
+
   return (
     <Card className="shadow-lg">
       <CardContent className="p-6">
@@ -123,9 +175,9 @@ export function LoginForm() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Usuário ou E-mail</FormLabel>
+                  <FormLabel>Usuário</FormLabel>
                   <FormControl>
-                    <Input placeholder="Digite seu usuário ou e-mail" {...field} autoComplete="username"/>
+                    <Input placeholder="Digite seu usuário" {...field} autoComplete="username"/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -136,36 +188,36 @@ export function LoginForm() {
                 name="password"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" />
-                    </FormControl>
-                    <FormMessage />
+                        <FormLabel>Senha</FormLabel>
+                        <FormControl>
+                            <Input
+                                type="password"
+                                placeholder="••••••••"
+                                {...field}
+                                autoComplete="current-password"
+                                disabled={isGoogleAuth || isCheckingUser}
+                            />
+                        </FormControl>
+                        <FormMessage />
                     </FormItem>
                 )}
                 />
             
-            <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Entrar
+            <Button type="submit" className="w-full" disabled={isLoading || isCheckingUser}>
+                {(isLoading || isCheckingUser) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isGoogleAuth ? (
+                    <>
+                        <GoogleIcon /> Continuar com Google
+                    </>
+                ) : (
+                    'Entrar'
+                )}
             </Button>
           </form>
         </Form>
-        <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                Ou continue com
-                </span>
-            </div>
-        </div>
-        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
-            Google
-        </Button>
       </CardContent>
     </Card>
   );
 }
+
+    
