@@ -98,18 +98,16 @@ export function LoginForm() {
             setIsLoading(false);
             return;
         }
-
-        // Se o usuário for do tipo Google, inicia o fluxo do Google.
-        if (user.authMethod === 'google') {
+        
+        // Se o usuário tem um e-mail do Gmail, o método de autenticação é Google.
+        if (user.email && user.email.endsWith('@gmail.com')) {
             await handleGoogleLogin(user);
         } else {
-            // Se for do tipo senha, tenta logar com e-mail e senha.
-            if (!user.email) {
-                 toast({ variant: 'destructive', title: 'Erro de Configuração', description: 'Este usuário não possui um e-mail para login.' });
-                 setIsLoading(false);
-                 return;
-            }
-            await signInWithEmailAndPassword(auth, user.email, values.password);
+            // Caso contrário, tenta logar com e-mail e senha.
+            // Para usuários sem e-mail (como @community), precisamos de um e-mail de "serviço" para a autenticação.
+            const authEmail = user.email || `${user.username}@community.com`;
+
+            await signInWithEmailAndPassword(auth, authEmail, values.password);
             // Se o login for bem-sucedido, redireciona para a confirmação
             router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
         }

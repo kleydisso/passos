@@ -62,30 +62,39 @@ const userFormSchema = z.object({
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
   status: z.boolean().default(true),
-}).refine(data => data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId), {
+}).refine(data => {
+    // Se for login com Google, senha não é necessária
+    if (data.isGoogleLogin) return true;
+    // Se for edição, a senha é opcional (só se for alterar)
+    if (data.id) return true;
+    // Se for criação e não for Google Login, a senha é obrigatória
+    return data.password && data.password.length >= 8;
+}, {
+    message: "A senha é obrigatória e deve ter pelo menos 8 caracteres.",
+    path: ["password"],
+}).refine(data => {
+    // Se a senha foi fornecida, ela deve corresponder à confirmação
+    if (data.password) return data.password === data.confirmPassword;
+    return true;
+}, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+}).refine(data => {
+    // Regra da turma para Aluno
+    return data.role !== 'Aluno' || (data.role === 'Aluno' && !!data.classId);
+}, {
     message: "A turma é obrigatória para alunos.",
     path: ["classId"],
 }).refine(data => {
-    // Se não for login com Google e não for edição, a senha é obrigatória.
-    if (!data.isGoogleLogin && !data.id) {
-        if (!data.password || data.password.length < 8) return false;
-        return data.password === data.confirmPassword;
-    }
-    return true;
-}, {
-    message: "As senhas não coincidem ou são muito curtas (mínimo 8 caracteres).",
-    path: ["confirmPassword"],
-}).refine(data => {
+    // Regra do distrito para não-admins
     if (data.role === 'Super-Administrador') return true;
-    if (data.district.length < 1) return false;
-    return true;
+    return data.district.length > 0;
 }, {
     message: "Selecione pelo menos um distrito.",
     path: ["district"],
 }).refine(data => {
-    if (data.role !== 'Diretora Social' && data.district.length > 1) {
-        return false;
-    }
+    // Regra de múltiplos distritos para Diretora Social
+    if (data.role !== 'Diretora Social' && data.district.length > 1) return false;
     return true;
 }, {
     message: "Apenas a Diretora Social pode ser associada a múltiplos distritos.",
@@ -152,16 +161,27 @@ export function UserManagementClient({
   const isEditing = !!userForm.watch('id');
   
   React.useEffect(() => {
-    if (watchIsGoogleLogin && watchEmail) {
-        userForm.setValue('username', watchEmail);
+    const email = userForm.getValues('email');
+    if (watchIsGoogleLogin) {
+      if (email && email.endsWith('@gmail.com')) {
+        userForm.setValue('username', email);
+      } else {
+        // Se o e-mail não for do gmail, não pode ser Google Login
+        userForm.setValue('isGoogleLogin', false);
+        toast({
+            variant: 'destructive',
+            title: 'E-mail Inválido',
+            description: 'Login com Google só é permitido para contas @gmail.com'
+        })
+      }
     }
-  }, [watchIsGoogleLogin, watchEmail, userForm]);
+  }, [watchIsGoogleLogin, watchEmail, userForm, toast]);
 
 
   const handleEdit = (user: User) => {
     userForm.reset({
       ...user,
-      isGoogleLogin: user.email?.endsWith('@gmail.com'),
+      isGoogleLogin: !!user.email && user.email.endsWith('@gmail.com'),
       password: '',
       confirmPassword: '',
       status: user.status === 'active',
@@ -206,39 +226,27 @@ export function UserManagementClient({
   async function onUserSubmit(values: UserFormValues) {
     setIsSubmitting(true);
     
-    const finalValues = { ...values };
-    if (finalValues.isGoogleLogin) {
-        finalValues.username = finalValues.email || '';
-    }
-    
-    const validationResult = userFormSchema.safeParse(finalValues);
-    if (!validationResult.success) {
-        console.error(validationResult.error);
-        setIsSubmitting(false);
-        return;
-    }
-
     try {
         const userData: Omit<User, 'id'> = {
-            name: finalValues.name,
-            username: finalValues.username,
-            email: finalValues.email,
-            role: finalValues.role,
-            district: finalValues.role === 'Super-Administrador' ? [] : finalValues.district,
-            status: finalValues.status ? 'active' : 'inactive',
-            classId: finalValues.role === 'Aluno' ? finalValues.classId : undefined
+            name: values.name,
+            username: values.username,
+            email: values.email,
+            role: values.role,
+            district: values.role === 'Super-Administrador' ? [] : values.district,
+            status: values.status ? 'active' : 'inactive',
+            classId: values.role === 'Aluno' ? values.classId : undefined
         };
 
-        const password = finalValues.isGoogleLogin ? undefined : finalValues.password;
+        const password = values.isGoogleLogin ? undefined : values.password;
 
         if (isEditing) {
-            await updateUser(finalValues.id!, userData);
-            setUsers(prev => prev.map(u => (u.id === finalValues.id ? {id: finalValues.id!, ...userData} : u)));
-            toast({ title: 'Usuário Atualizado!', description: `Os dados de "${finalValues.name}" foram atualizados.` });
+            await updateUser(values.id!, userData);
+            setUsers(prev => prev.map(u => (u.id === values.id ? {id: values.id!, ...userData} : u)));
+            toast({ title: 'Usuário Atualizado!', description: `Os dados de "${values.name}" foram atualizados.` });
         } else {
             const newUser = await addUser(userData, password);
             setUsers(prev => [...prev, newUser]);
-            toast({ title: 'Usuário Criado!', description: `O usuário "${finalValues.name}" foi adicionado.` });
+            toast({ title: 'Usuário Criado!', description: `O usuário "${values.name}" foi adicionado.` });
         }
         setIsModalOpen(false);
     } catch (error) {
@@ -269,7 +277,7 @@ export function UserManagementClient({
 
   const filteredUsers = users.filter(user => {
     const districtMatch = districtFilter === 'all' || user.district.includes(districtFilter);
-    const roleMatch = roleFilter === 'all' || user.role === roleFilter;
+    const roleMatch = roleFilter === 'all' || user.role === roleMatch;
     
     if (userRole === 'Super-Administrador') {
       return districtMatch && roleMatch;
@@ -414,7 +422,7 @@ export function UserManagementClient({
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[625px]">
           <DialogHeader>
-            <DialogTitle>{userForm.getValues('id') ? 'Editar Usuário' : 'Criar Novo Usuário'}</DialogTitle>
+            <DialogTitle>{isEditing ? 'Editar Usuário' : 'Criar Novo Usuário'}</DialogTitle>
             <DialogDescription>
               Preencha os detalhes abaixo. Clique em salvar para finalizar.
             </DialogDescription>
@@ -466,14 +474,14 @@ export function UserManagementClient({
                                     <div className="space-y-0.5">
                                         <FormLabel>Login com Google</FormLabel>
                                         <FormDescription>
-                                            O usuário fará login com a conta Google. O e-mail vira o usuário.
+                                            Ative se o usuário for usar uma conta Google.
                                         </FormDescription>
                                     </div>
                                     <FormControl>
                                         <Switch
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
-                                            disabled={!watchEmail}
+                                            disabled={!watchEmail.endsWith('@gmail.com')}
                                         />
                                     </FormControl>
                                 </FormItem>
@@ -490,12 +498,13 @@ export function UserManagementClient({
                             <FormControl>
                                 <Input placeholder="Ex: joao.silva" {...field} disabled={watchIsGoogleLogin} />
                             </FormControl>
+                             {watchIsGoogleLogin && <FormDescription>O usuário será o mesmo que o e-mail.</FormDescription>}
                             <FormMessage />
                             </FormItem>
                         )}
                     />
 
-                    {!watchIsGoogleLogin && !isEditing && (
+                    {!watchIsGoogleLogin && (
                          <div className="grid grid-cols-2 gap-4">
                              <FormField
                                 control={userForm.control}
@@ -754,4 +763,3 @@ export function UserManagementClient({
     </>
   );
 }
-
