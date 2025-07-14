@@ -22,23 +22,30 @@ import {
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByUsername, type UserWithAuthMethod } from '@/services/auth';
-import { useDebounce } from 'use-debounce';
-
+import { getUserByUsername } from '@/services/auth';
 
 const formSchema = z.object({
   username: z.string().min(1, { message: 'Por favor, insira seu usuário.' }),
   password: z.string().min(1, { message: 'Por favor, insira sua senha.' }),
 });
 
+const GoogleIcon = () => (
+    <svg className="h-4 w-4 mr-2" viewBox="0 0 48 48">
+        <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path>
+        <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"></path>
+        <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.657-3.356-11.303-7.962l-6.571,4.819C9.656,39.663,16.318,44,24,44z"></path>
+        <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.574l6.19,5.238C39.999,35.982,44,30.451,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
+    </svg>
+);
+
 
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
-  const [userData, setUserData] = React.useState<UserWithAuthMethod | null>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
   React.useEffect(() => {
     signOut(auth);
@@ -53,43 +60,24 @@ export function LoginForm() {
     },
   });
 
-  const usernameValue = form.watch('username');
-  const [debouncedUsername] = useDebounce(usernameValue, 500);
-
-  React.useEffect(() => {
-    async function fetchUser() {
-        if (debouncedUsername) {
-            const user = await getUserByUsername(debouncedUsername);
-            setUserData(user);
-        } else {
-            setUserData(null);
-        }
-    }
-    fetchUser();
-  }, [debouncedUsername]);
-
-
   const handleGoogleLogin = async () => {
-    if (!userData || !userData.email) return;
-
+    setIsGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     
-    setIsLoading(true);
     try {
-      const result = await signInWithPopup(auth, provider);
-      if (result.user.email?.toLowerCase() !== userData.email?.toLowerCase()) {
-        await signOut(auth);
-        toast({
-          variant: 'destructive',
-          title: 'Conta do Google Incorreta',
-          description: `Por favor, faça login com a conta Google associada a este usuário: ${userData.email}`,
-        });
-        return;
-      }
-      
-      router.push(`/login/confirm?username=${encodeURIComponent(userData.username)}`);
-
+        const result = await signInWithPopup(auth, provider);
+        const email = result.user.email;
+        if (email) {
+            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
+        } else {
+            await signOut(auth);
+            toast({
+                variant: 'destructive',
+                title: 'Erro de Autenticação',
+                description: 'Não foi possível obter o e-mail da sua conta Google.',
+            });
+        }
     } catch (error: any) {
         if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
              toast({
@@ -99,36 +87,34 @@ export function LoginForm() {
             });
         }
     } finally {
-        setIsLoading(false);
+        setIsGoogleLoading(false);
     }
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    
-    if (userData?.authMethod === 'google') {
-        await handleGoogleLogin();
-        setIsLoading(false);
-        return;
-    }
-
     try {
-        const authEmail = userData?.email || `${values.username}@community.com`;
+        const userData = await getUserByUsername(values.username);
+
+        if (!userData) {
+            throw new Error('Usuário ou senha inválidos.');
+        }
+
+        const authEmail = userData.email || `${values.username}@community.com`;
 
         await signInWithEmailAndPassword(auth, authEmail, values.password);
         router.push(`/login/confirm?username=${encodeURIComponent(values.username)}`);
+
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Falha no Login',
-            description: 'Usuário ou senha inválidos.',
+            description: error.message || 'Usuário ou senha inválidos.',
         });
     } finally {
         setIsLoading(false);
     }
   }
-
-  const isGoogleAuth = userData?.authMethod === 'google';
 
   return (
     <Card className="shadow-lg">
@@ -155,23 +141,40 @@ export function LoginForm() {
                   <FormItem>
                   <FormLabel>Senha</FormLabel>
                   <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" disabled={isGoogleAuth} />
+                      <Input type="password" placeholder="••••••••" {...field} autoComplete="current-password" />
                   </FormControl>
-                  {isGoogleAuth && (
-                    <p className="text-sm text-muted-foreground">Este usuário usa o login do Google.</p>
-                  )}
                   <FormMessage />
                   </FormItem>
               )}
             />
             
-            <Button type="submit" className="w-full" disabled={isLoading || (debouncedUsername && !userData)}>
+            <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isGoogleAuth ? 'Continuar com o Google' : 'Entrar'}
+                Entrar
             </Button>
-            
           </form>
         </Form>
+        
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">
+              Ou continue com
+            </span>
+          </div>
+        </div>
+
+        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading || isGoogleLoading}>
+            {isGoogleLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+                <GoogleIcon />
+            )}
+            Google
+        </Button>
+
       </CardContent>
     </Card>
   );
