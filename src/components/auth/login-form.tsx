@@ -24,7 +24,7 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
-import { getUserByUsername, getUserByEmail } from '@/services/auth';
+import { getUserByUsername } from '@/services/auth';
 import { signInWithGoogle } from '@/services/google-auth';
 import { Separator } from '../ui/separator';
 
@@ -48,9 +48,9 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
   React.useEffect(() => {
-    // Garante que o usuário seja deslogado ao chegar na página de login
     signOut(auth);
     localStorage.removeItem('userId');
   }, []);
@@ -64,23 +64,29 @@ export function LoginForm() {
   });
 
   const handleGoogleLogin = async () => {
-    setIsLoading(true);
+    setIsGoogleLoading(true);
+    toast({ title: 'Debug: Iniciando login com Google...', description: 'Aguardando o pop-up...' });
+
     try {
         const email = await signInWithGoogle();
+        
         if (email) {
+            toast({ title: 'Debug: Pop-up OK!', description: `E-mail recebido: ${email}. Buscando usuário...` });
             router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
         } else {
-            // Caso o usuário feche o pop-up, não mostra erro
-            console.log("Login com Google cancelado pelo usuário.");
+            // Este caso (email nulo) já é tratado dentro de signInWithGoogle,
+            // mas mantemos um fallback para garantir.
+             toast({ variant: 'destructive', title: 'Debug: Falha Inesperada', description: 'O login com o Google não retornou um e-mail.' });
         }
-    } catch (error) {
+    } catch (error: any) {
+        // Exibe a mensagem de erro detalhada vinda do serviço
         toast({
             variant: 'destructive',
-            title: 'Login com Google Falhou',
-            description: 'Não foi possível autenticar com o Google. Tente novamente.',
+            title: 'Debug: Erro no Processo de Login',
+            description: `Causa: ${error.message}`,
         });
     } finally {
-        setIsLoading(false);
+        setIsGoogleLoading(false);
     }
   }
 
@@ -89,7 +95,6 @@ export function LoginForm() {
     const { username, password } = values;
 
     try {
-        // Lógica de login com usuário e senha
         const user = await getUserByUsername(username);
 
         if (!user) {
@@ -97,10 +102,9 @@ export function LoginForm() {
         }
 
         if (user.authMethod === 'google') {
-            throw new Error('Este usuário deve fazer login com o Google.');
+            throw new Error('Este usuário deve fazer login com o Google. Use o botão abaixo.');
         }
         
-        // Trata caso especial do @Reserva
         if (user.username.toLowerCase() === '@reserva') {
             if (password === '120720') {
                  router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
@@ -114,7 +118,6 @@ export function LoginForm() {
              throw new Error('Este usuário não possui um e-mail configurado para login.');
         }
 
-        // Tenta fazer login com e-mail e senha
         await signInWithEmailAndPassword(auth, user.email, password);
         router.push(`/login/confirm?username=${encodeURIComponent(user.username)}`);
 
@@ -172,7 +175,7 @@ export function LoginForm() {
                 )}
                 />
             
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Entrar
             </Button>
@@ -182,8 +185,8 @@ export function LoginForm() {
             <Separator />
             <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-card px-2 text-xs text-muted-foreground">OU</span>
         </div>
-        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading}>
-             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
+        <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading || isGoogleLoading}>
+             {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
              Continuar com Google
         </Button>
       </CardContent>

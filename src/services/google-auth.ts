@@ -6,27 +6,32 @@ import { auth } from "@/lib/firebase/config";
 
 /**
  * Inicia o fluxo de login com o pop-up do Google.
- * @returns O e-mail do usuário em caso de sucesso, ou null em caso de falha ou cancelamento.
+ * @returns O e-mail do usuário em caso de sucesso.
+ * @throws Uma exceção com uma mensagem de erro detalhada em caso de falha.
  */
-export async function signInWithGoogle(): Promise<string | null> {
+export async function signInWithGoogle(): Promise<string> {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
     try {
         const result = await signInWithPopup(auth, provider);
-        const email = result.user.email;
-        if (email) {
-            return email;
+        
+        if (result.user && result.user.email) {
+            return result.user.email;
         } else {
-            await signOut(auth);
-            throw new Error("Não foi possível obter o e-mail da sua conta Google.");
+            // Este é um caso raro, mas seguro de tratar.
+            await signOut(auth); // Garante que não haja estado de login parcial.
+            throw new Error("O Google não forneceu um e-mail para esta conta.");
         }
     } catch (error: any) {
         if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') {
-            console.log("Login com Google cancelado pelo usuário.");
-            return null;
+            throw new Error("O pop-up de login foi fechado antes da conclusão.");
+        } else if (error.code === 'auth/popup-blocked') {
+            throw new Error("O pop-up do Google foi bloqueado pelo seu navegador.");
+        } else {
+            // Outros erros de autenticação ou de rede.
+            console.error("Erro detalhado do Firebase Auth:", error);
+            throw new Error(`Ocorreu um erro durante a autenticação com o Google. Código: ${error.code}`);
         }
-        console.error("Erro na autenticação com Google:", error);
-        throw error;
     }
 }
