@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut, getRedirectResult } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
 import { getUserByUsername } from '@/services/auth';
 import { signInWithGoogle } from '@/services/google-auth';
@@ -53,7 +53,30 @@ export function LoginForm() {
   React.useEffect(() => {
     signOut(auth);
     localStorage.removeItem('userId');
-  }, []);
+
+    // Lógica para tratar o resultado do redirecionamento do Google
+    const handleRedirectResult = async () => {
+        setIsGoogleLoading(true);
+        try {
+            const result = await getRedirectResult(auth);
+            if (result && result.user && result.user.email) {
+                toast({ title: 'Login com Google bem-sucedido!', description: 'Verificando usuário na plataforma...' });
+                router.push(`/login/confirm?email=${encodeURIComponent(result.user.email)}`);
+            }
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Erro no Login com Google',
+                description: `Ocorreu um erro ao obter o resultado do login. Código: ${error.code}`,
+            });
+        } finally {
+            setIsGoogleLoading(false);
+        }
+    };
+    
+    handleRedirectResult();
+
+  }, [router, toast]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -65,27 +88,16 @@ export function LoginForm() {
 
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
-    toast({ title: 'Debug: Iniciando login com Google...', description: 'Aguardando o pop-up...' });
-
+    toast({ title: 'Redirecionando para o Google...', description: 'Você será redirecionado para fazer o login.' });
     try {
-        const email = await signInWithGoogle();
-        
-        if (email) {
-            toast({ title: 'Debug: Pop-up OK!', description: `E-mail recebido: ${email}. Buscando usuário...` });
-            router.push(`/login/confirm?email=${encodeURIComponent(email)}`);
-        } else {
-            // Este caso (email nulo) já é tratado dentro de signInWithGoogle,
-            // mas mantemos um fallback para garantir.
-             toast({ variant: 'destructive', title: 'Debug: Falha Inesperada', description: 'O login com o Google não retornou um e-mail.' });
-        }
+        await signInWithGoogle();
+        // A página será redirecionada pelo Firebase, e o resultado será pego no useEffect.
     } catch (error: any) {
-        // Exibe a mensagem de erro detalhada vinda do serviço
         toast({
             variant: 'destructive',
-            title: 'Debug: Erro no Processo de Login',
+            title: 'Erro ao iniciar Login com Google',
             description: `Causa: ${error.message}`,
         });
-    } finally {
         setIsGoogleLoading(false);
     }
   }
